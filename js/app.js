@@ -194,7 +194,7 @@
         + '<span class="gm">' + esc(gMark(g)) + '</span><b>' + esc(g.name) + '</b>'
         + '<small>' + bn(tps.length) + ' টপিক · ' + bn(all) + ' সাবটপিক · ' + bn(q.toLocaleString('en-IN')) + ' প্রশ্ন</small>'
         + '<span class="bar"><i style="width:' + pc + '%"></i></span><span class="pc">' + bn(pc) + '% শেষ</span></a>';
-    }).join('') + '</div><p class="fine">' + (ME ? 'অগ্রগতি “' + esc(ME.name) + '” নামে জমা থাকে — অন্য ডিভাইসে একই নাম দিয়ে ঢুকলে ফিরে পাবেন।' : '') + '</p></div>';
+    }).join('') + '</div><p class="fine">' + (ME ? 'অগ্রগতি “' + esc(ME.name) + '” নামে জমা থাকে' + (window.claude ? ' — অন্য ডিভাইসে একই নাম দিয়ে ঢুকলে ফিরে পাবেন।' : ' (এই ব্রাউজারে)।') : '') + '</p></div>';
     $('main').innerHTML = h;
   }
 
@@ -228,12 +228,13 @@
       + (R.detail(f.detail) || '<p class="muted">এই সাবটপিকে এখনো বিস্তারিত লেখা হয়নি।</p>')
       + '<nav class="pn">' + (nb.prev ? '<a href="#' + U.toHash(nb.prev.id) + '"><small>আগের</small><b>← ' + esc(nb.prev.name) + '</b></a>' : '<span></span>')
       + (nb.next ? '<a class="nx" href="#' + U.toHash(nb.next.id) + '"><small>পরের</small><b>' + esc(nb.next.name) + ' →</b></a>' : '') + '</nav></article>';
-    $('main').innerHTML = head + '<div class="panes">' + notes + '<section class="qs" id="qs"></section></div>';
-    renderQs(f);
+    $('main').innerHTML = head + '<div class="panes">' + notes + '<section class="qs" id="qs" aria-label="প্রশ্ন"></section></div>'
+      + (qs.length ? '<button type="button" class="qfab" data-qsheet="open"><span>প্রশ্ন অনুশীলন</span><b>' + bn(qs.length) + '</b></button>' : '');
+    renderQs(f); qsheet(S.qopen);
   }
   function renderQs(f) {
     var sc = scoreOf(f), prac = S.mode === 'prac', items = list(f);
-    var h = '<div class="qhead"><h2>প্রশ্ন</h2><span class="cnt">' + bn(items.length) + 'টি</span>' + (S.subset ? '<span class="chip a">শুধু ভুলগুলো</span>' : '') + '<span class="sp1"></span><div class="seg" role="group" aria-label="মোড"><button type="button" data-act="read" aria-pressed="' + (S.mode === 'read') + '">উত্তরসহ পড়া</button><button type="button" data-act="prac" aria-pressed="' + (S.mode === 'prac') + '">প্র্যাকটিস মোড</button></div></div>';
+    var h = '<div class="qbar"><button type="button" class="qclose" data-qsheet="close" aria-label="বন্ধ করুন">← নোটে ফিরুন</button><span class="qbt">' + esc((byId[S.sel] || {}).name || '') + '</span></div><div class="qhead"><h2>প্রশ্ন</h2><span class="cnt">' + bn(items.length) + 'টি</span>' + (S.subset ? '<span class="chip a">শুধু ভুলগুলো</span>' : '') + '<span class="sp1"></span><div class="seg" role="group" aria-label="মোড"><button type="button" data-act="read" aria-pressed="' + (S.mode === 'read') + '">উত্তরসহ পড়া</button><button type="button" data-act="prac" aria-pressed="' + (S.mode === 'prac') + '">প্র্যাকটিস মোড</button></div></div>';
     if (prac && sc.tot) {
       var done = sc.ok + sc.wrong;
       h += '<div class="score"><span>স্কোর ' + bn(sc.ok) + '/' + bn(done) + '</span><span class="sb"><i style="width:' + (done ? sc.ok / done * 100 : 0) + '%"></i></span>'
@@ -241,6 +242,18 @@
     }
     h += items.map(function (x) { return R.q(x.o, x.i, S.mode, S.ans[x.i], S.peek[x.i]); }).join('') || '<p class="muted">এই সাবটপিকে কোনো প্রশ্ন নেই।</p>';
     $('qs').innerHTML = h;
+  }
+
+  /* মোবাইলে প্রশ্নগুলো নোটের নিচে নয়, উপরে আলাদা পর্দায় খোলে */
+  function qsheet(on) {
+    S.qopen = !!on; document.documentElement.classList.toggle('qopen', S.qopen);
+    var q = $('qs'); if (q && on) q.scrollTop = 0;
+  }
+
+  function topMain() {
+    if (window.innerWidth > 1000) return;
+    var go = function () { var mn = $('main'); if (mn) window.scrollTo(0, mn.getBoundingClientRect().top + window.pageYOffset); };
+    go(); setTimeout(go, 60); setTimeout(go, 400);
   }
 
   /* ---------- ফলাফল ---------- */
@@ -306,14 +319,17 @@
   /* ---------- নাম দিয়ে ঢোকা ---------- */
   function renderLogin() {
     var known = U.store.get('bcsn-known', []);
-    $('main').innerHTML = '<div class="plogin"><span class="pl-logo" aria-hidden="true">' + (document.querySelector('.logo') || {}).innerHTML + '</span>'
-      + '<h1>স্বাগতম! আপনার নাম লিখুন</h1><p class="muted">শুধু নাম দিলেই হবে — কোন সাবটপিক পড়েছেন, কোথায় থেমেছেন আর প্র্যাকটিসের ফলাফল এই নামে জমা থাকবে। অন্য ডিভাইসে একই নাম লিখলে অগ্রগতি ফিরে পাবেন।</p>'
+    var gate = $('pgate'); if (!gate) { gate = document.createElement('div'); gate.id = 'pgate'; gate.className = 'pgate'; gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-modal', 'true'); gate.setAttribute('aria-label', 'নাম দিয়ে ঢুকুন'); document.body.appendChild(gate); }
+    document.documentElement.classList.add('gated');
+    gate.innerHTML = '<div class="plogin"><span class="pl-logo" aria-hidden="true">' + (document.querySelector('.logo') || {}).innerHTML + '</span>'
+      + '<h1>স্বাগতম! আপনার নাম লিখুন</h1><p class="muted">শুধু নাম দিলেই হবে — কোন সাবটপিক পড়েছেন, কোথায় থেমেছেন আর প্র্যাকটিসের ফলাফল এই নামে জমা থাকবে।' + (window.claude ? ' অন্য ডিভাইসে একই নাম লিখলে অগ্রগতি ফিরে পাবেন।' : ' অগ্রগতি এই ব্রাউজারে জমা থাকে।') + '</p>'
       + '<form id="pform" class="pform" autocomplete="off"><label class="sr" for="pname">আপনার নাম</label><input id="pname" maxlength="40" placeholder="যেমন: রাফি আহমেদ" required' + (ME ? ' value="' + esc(ME.name) + '"' : '') + '><button class="btn pri" type="submit">শুরু করুন →</button></form>'
       + (known.length ? '<div class="pknown"><small>এই ব্রাউজারে আগে যাঁরা ঢুকেছেন</small><div>' + known.map(function (n) { return '<button type="button" class="btn" data-known="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div></div>' : '')
       + '<p class="fine">নাম মনে রাখুন — বানান হুবহু একই হতে হবে (ছোট-বড় হাতের অক্ষর আলাদা ধরা হয় না)।</p></div>';
     var inp = $('pname'); if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 30);
   }
-  function enter(name) { if (!login(name)) { U.toast('নাম লিখুন'); return; } U.toast('স্বাগতম, ' + ME.name + '!'); location.hash = P.last && byId[P.last] ? U.toHash(P.last) : 'home'; route(); }
+  function closeGate() { var g = $('pgate'); if (g) g.remove(); document.documentElement.classList.remove('gated'); }
+  function enter(name) { if (!login(name)) { U.toast('নাম লিখুন'); return; } closeGate(); U.toast('স্বাগতম, ' + ME.name + '!'); location.hash = P.last && byId[P.last] ? U.toHash(P.last) : 'home'; route(); }
 
   /* ---------- আমার প্রোফাইল ---------- */
   function renderProfile() {
@@ -334,7 +350,7 @@
         return '<a class="hrow" href="#' + (first ? U.toHash(first) : 'home') + '"><span class="hn"><b>' + esc(g.name) + '</b><small>' + bn(dn) + ' শেষ · ' + bn(sn) + ' চলমান · মোট ' + bn(all) + '</small></span>'
           + '<span class="hb"><i class="' + c + '" style="width:' + pc + '%"></i></span><span class="hp ' + c + '">' + bn(pc) + '%</span><span class="hc"></span></a>';
       }).join('') + '</div></section>'
-      + '<p class="fine">অগ্রগতি “' + esc(ME.name) + '” নামে এই ব্রাউজারে ও অনলাইনে জমা থাকে। অন্য ডিভাইসে একই নাম দিয়ে ঢুকলে সব ফিরে পাবেন।</p></div>';
+      + '<p class="fine">অগ্রগতি “' + esc(ME.name) + '” নামে ' + (window.claude ? 'এই ব্রাউজারে ও অনলাইনে জমা থাকে। অন্য ডিভাইসে একই নাম দিয়ে ঢুকলে সব ফিরে পাবেন।' : 'এই ব্রাউজারে জমা থাকে।') + '</p></div>';
     $('main').innerHTML = h;
   }
 
@@ -342,29 +358,31 @@
   function route() {
     var h = (location.hash || '').replace(/^#/, '');
     if (!ME) { S.view = 'login'; renderTree(); renderMe(); renderLogin(); return; }
+    if (S.qopen && !hashMap[h]) qsheet(false);
     if (h === 'profile') { S.view = 'profile'; }
     else if (h === 'result' && S.sel && byId[S.sel]) { S.view = 'result'; }
     else if (h === 'results') { S.view = 'results'; }
     else if (hashMap[h]) {
       var sid = hashMap[h];
-      if (S.sel !== sid) { S.mode = U.store.get('bcsn-mode', 'prac') === 'read' ? 'read' : 'prac'; S.ans = {}; S.peek = {}; S.subset = null; S.start = Date.now(); }
+      if (S.sel !== sid) { S.qopen = false; S.mode = U.store.get('bcsn-mode', 'prac') === 'read' ? 'read' : 'prac'; S.ans = {}; S.peek = {}; S.subset = null; S.start = Date.now(); }
       S.sel = sid; S.view = 'study'; P.seen[sid] = 1; P.last = sid; save();
       var t = topicOf[byId[sid].topicId]; if (t) S.open[t.groupId] = true;
     } else { S.view = 'home'; }
     renderTree(); renderMe();
     if (S.view === 'home') renderHome(); else if (S.view === 'profile') renderProfile(); else if (S.view === 'results') renderResults(); else if (S.view === 'result') renderResult(); else renderStudy();
     [].forEach.call(document.querySelectorAll('#mnav a'), function (a) { var on = a.getAttribute('data-v') === S.view; if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    window.scrollTo(0, 0);
-    var cur = document.querySelector('.sub.cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
+    window.scrollTo(0, 0); if (S.view === 'study') topMain();
+    var cur = window.innerWidth > 1000 && document.querySelector('.sub.cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
   }
 
   /* ---------- ইভেন্ট ---------- */
   $('q').addEventListener('input', function (e) { S.q = e.target.value; renderTree(); });
   $('filt').addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (!b) return; S.filter = +b.getAttribute('data-f'); renderFilt(); renderTree(); });
   $('tree').addEventListener('click', function (e) { var b = e.target.closest('[data-g]'); if (!b) return; var id = b.getAttribute('data-g'); S.open[id] = !S.open[id]; renderTree(); });
-  $('main').addEventListener('submit', function (e) { if (e.target.id !== 'pform') return; e.preventDefault(); enter($('pname').value); });
+  document.addEventListener('submit', function (e) { if (e.target.id !== 'pform') return; e.preventDefault(); enter($('pname').value); });
+  document.addEventListener('click', function (e) { var kn = e.target.closest('[data-known]'); if (kn) enter(kn.getAttribute('data-known')); });
   $('main').addEventListener('click', function (e) {
-    var kn = e.target.closest('[data-known]'); if (kn) { enter(kn.getAttribute('data-known')); return; }
+    var qsb = e.target.closest('[data-qsheet]'); if (qsb) { qsheet(qsb.getAttribute('data-qsheet') === 'open'); return; }
     var pa = e.target.closest('[data-pact]'); if (pa) { ME = null; U.store.set('bcsn-profile', null); P = blankP(); route(); return; }
     var gc = e.target.closest('[data-gopen]'); if (gc) S.open[gc.getAttribute('data-gopen')] = true;
     var mf = e.target.closest('[data-mf]'); if (mf) { S.mapF = +mf.getAttribute('data-mf'); renderResult(); return; }
@@ -382,7 +400,7 @@
       else if (act === 'retry-wrong' || act === 'retry-all') {
         var f2 = full(s), wr = [];
         (f2.questions || []).forEach(function (o, i) { var p = S.ans[i]; if (R.isMcq(o) && p !== undefined && o.opts[p] !== o.a) wr.push(i); });
-        S.subset = act === 'retry-wrong' ? wr : null; S.mode = 'prac'; S.ans = {}; S.peek = {}; S.start = Date.now();
+        S.subset = act === 'retry-wrong' ? wr : null; S.qopen = true; S.mode = 'prac'; S.ans = {}; S.peek = {}; S.start = Date.now();
         location.hash = U.toHash(s.id); if (S.view === 'study') renderStudy();
       }
       return;

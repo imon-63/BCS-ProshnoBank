@@ -271,3 +271,24 @@ tr.hot td{background:var(--acw)}
 .pcont{margin:0 0 18px}
 @media (max-width:600px){.plogin{margin-top:16px;padding:24px 18px}}
 .pcont{border:1px solid var(--line);box-shadow:var(--sh)}
+
+.pgate{position:fixed;inset:0;z-index:100;background:var(--bg);overflow-y:auto;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
+.pgate .plogin{margin:6vh auto 0}
+html.gated,html.gated body{overflow:hidden}
+
+/* মোবাইল: প্রশ্নের আলাদা পর্দা */
+.qfab,.qbar{display:none}
+@media (max-width:1000px){
+  .qs{display:none}
+  html.qopen .qs{display:flex;position:fixed;inset:0;z-index:90;background:var(--bg);overflow-y:auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+  html.qopen,html.qopen body{overflow:hidden}
+  html.qopen .qfab{display:none}
+  .qbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:3;background:var(--bg);margin:0 -16px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;border-bottom:1px solid var(--line)}
+  .qclose{border:1px solid var(--line);background:var(--sf);border-radius:12px;padding:8px 14px;font-weight:700;font-size:14.5px;min-height:42px;cursor:pointer;flex:none}
+  .qbt{font-weight:700;color:var(--ink2);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qfab{display:flex;align-items:center;gap:10px;position:fixed;z-index:80;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#0F766E;color:#fff;border:0;border-radius:999px;padding:12px 14px 12px 20px;font-weight:800;font-size:15.5px;box-shadow:0 8px 24px -6px rgba(15,118,110,.55);cursor:pointer;min-height:52px}
+  .qfab b{background:#fff;color:#0F766E;border-radius:999px;padding:0 10px;font-size:14px;line-height:28px}
+  .notes{padding-bottom:96px}
+  .score{position:sticky;top:64px}
+}
+@media (max-width:1000px){html.qopen .qs>*{flex-shrink:0}}

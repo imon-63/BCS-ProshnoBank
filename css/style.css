@@ -372,3 +372,249 @@ html.gated,html.gated body{overflow:hidden}
 .xcard.ppr{background:var(--sf2)}
 .xset{position:sticky;bottom:0;z-index:5;box-shadow:0 -8px 24px -12px rgba(16,24,40,.25)}
 .xcards{align-content:start;align-items:start;grid-auto-rows:auto;flex:none}.xcard{height:auto}.xcards:has(.ppr){grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.xhow{font-size:13px;color:var(--aci);background:var(--acw);border-radius:12px;padding:8px 12px;line-height:1.7}
+
+/* ---------- অ্যাডমিন ---------- */
+.alist2{display:flex;flex-direction:column}
+.arow{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line2);padding:12px 6px;cursor:pointer}
+.arow:hover,.arow.on{background:var(--sf2)}
+.arow .an b{display:block}.arow small{display:block;font-size:12px;color:var(--ink3);line-height:1.5}.arow .ac b{font-size:16px;color:var(--ink)}
+.adet{padding:12px 10px 18px;background:var(--sf2);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.adet .h3{font-size:15px;font-weight:800;margin-top:4px}.adet .chips{display:flex;flex-wrap:wrap;gap:6px}
+.alist{margin:0;padding-left:18px;font-size:14.5px;line-height:1.8}.alist small{color:var(--ink3)}
+.adsrch{margin:0}
+@media (max-width:700px){.arow{grid-template-columns:repeat(4,minmax(0,1fr))}.arow .an{grid-column:1/-1}}
+
+/* =========================================================
+   মোবাইল: iOS অ্যাপের মতো — স্বচ্ছ উপরের বার, নিচে ট্যাব বার,
+   বিষয়ের তালিকা বাঁ দিক থেকে স্লাইড করা মেনু
+   ========================================================= */
+.mbar,.tabbar,.scrim{display:none}
+@media (max-width:1000px){
+  :root{--tabh:calc(64px + env(safe-area-inset-bottom,0px));--barh:calc(54px + env(safe-area-inset-top,0px))}
+  body{background:var(--bg)}
+  .app{display:block;padding-bottom:var(--tabh)}
+
+  /* উপরের বার */
+  .mbar{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:70;height:var(--barh);
+    padding:env(safe-area-inset-top,0px) max(8px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px));
+    background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+    border-bottom:.5px solid transparent;transition:border-color .2s}
+  html.scrolled .mbar{border-bottom-color:var(--line)}
+  .mb-btn{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;background:none;color:var(--ac);border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .mb-btn:active{background:var(--acw)}
+  .mb-title{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink);font-weight:700;font-size:16.5px}
+  .mb-title span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mb-logo{width:24px;height:24px;flex:none;border-radius:7px;background:linear-gradient(160deg,#14B8A6,#0F766E)}
+
+  /* নিচের ট্যাব বার */
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:70;height:var(--tabh);
+    padding:6px max(4px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left,0px));
+    background:color-mix(in srgb,var(--sf) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+    border-top:.5px solid var(--line)}
+  .tabbar a,.tabbar button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding-top:4px;border:0;background:none;
+    color:var(--ink3);font:600 11px/1.3 var(--f);cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0}
+  .tabbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .tabbar .on{color:var(--ac)}
+  .tabbar .on svg{stroke-width:2.3}
+  .tabbar a:active svg,.tabbar button:active svg{transform:scale(.88)}
+  .tabbar svg{transition:transform .12s}
+
+  /* বিষয়ের মেনু (সাইডবার) — বাঁ দিক থেকে স্লাইড */
+  .side{position:fixed;top:0;bottom:0;left:0;z-index:90;width:min(88vw,380px);height:auto;max-height:none;border:0;
+    padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));padding-left:env(safe-area-inset-left,0px);
+    transform:translateX(-104%);transition:transform .32s cubic-bezier(.32,.72,0,1);box-shadow:0 0 40px rgba(16,24,40,.22);overflow-y:auto;overscroll-behavior:contain;border-radius:0 22px 22px 0}
+  html.navopen .side{transform:none}
+  .side .tree{max-height:none;overflow:visible}
+  .scrim{display:block;position:fixed;inset:0;z-index:85;background:rgba(17,24,39,.32);opacity:0;transition:opacity .25s;pointer-events:none}
+  html.navopen .scrim{opacity:1;pointer-events:auto}
+  .scrim[hidden]{display:block}
+  html.navopen,html.navopen body{overflow:hidden}
+  .side .mnav{display:none}
+
+  /* পাতার শিরোনাম — iOS large title */
+  .top{background:transparent;border:0;padding:6px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));gap:10px}
+  .top h1{font-size:28px;letter-spacing:-.2px}
+  .crumb{font-size:12.5px}
+  .top .tr{width:100%}
+  .home{padding:8px 16px 32px;gap:18px}
+  .res{padding:8px 16px 32px}
+
+  /* কার্ড ও তালিকা — নরম, গোল কোণ */
+  .card,.kpi,.notes,.q,.xq{border-radius:20px}
+  .notes{background:var(--sf);margin:0 12px;border:0;border-radius:22px;box-shadow:var(--sh)}
+  .panes{padding-bottom:12px}
+  .hero{border-radius:24px;padding:22px 20px;gap:18px}
+  .hero h1{font-size:24px}
+
+  /* ভাসমান বোতাম ট্যাব বারের ওপরে */
+  .qfab{bottom:calc(var(--tabh) + 12px)}
+  .toast{bottom:calc(var(--tabh) + 12px)}
+
+  /* প্রশ্নের পর্দা, OMR ও পরীক্ষা — পুরো পর্দা, বার লুকানো */
+  html.qopen .tabbar,html.omropen .tabbar,html.inexam .tabbar,html.gated .tabbar{display:none}
+  html.inexam .mbar,html.gated .mbar{display:none}
+  html.inexam .app{padding-bottom:0}
+  html.inexam .xfab{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .exbar{top:0}
+}
+@media (max-width:1000px) and (prefers-reduced-motion:reduce){.side,.scrim{transition:none}}
+@media (max-width:1000px){.toast{z-index:95}}
+
+/* ---------- মোবাইল: চোখে পড়ার মতো রঙিন হোম ---------- */
+@media (max-width:1000px){
+  .mb-logo{display:grid;place-items:center;color:#fff}.mb-logo svg{width:17px;height:17px}
+  /* হিরো: ছোট রিং কোণে, পেছনে নরম আলোর বৃত্ত */
+  .hero{position:relative;overflow:hidden;display:block;padding:22px 20px 20px;background:linear-gradient(135deg,#0EA5A0 0%,#0F766E 45%,#134E4A 100%)}
+  .hero::before,.hero::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+  .hero::before{width:220px;height:220px;right:-70px;top:-90px;background:radial-gradient(circle,rgba(94,234,212,.45),transparent 70%)}
+  .hero::after{width:180px;height:180px;left:-60px;bottom:-80px;background:radial-gradient(circle,rgba(250,204,21,.22),transparent 70%)}
+  .hero .ht{position:relative;z-index:1;gap:10px}
+  .hero .ht .eyebrow,.hero .ht h1,.hero .ht .hs{padding-right:92px}
+  .hero h1{font-size:23px;line-height:1.35}
+  .hs{font-size:14.5px}
+  .hr{position:absolute;top:18px;right:14px;width:84px;height:84px;margin:0;z-index:1}
+  .hr svg{width:84px;height:84px}
+  .hrt b{font-size:19px}.hrt small{display:none}
+  .cont{border-radius:16px;padding:12px 14px}.cont b{font-size:16.5px}
+
+  /* বিষয়ের কার্ড: রঙিন গ্রেডিয়েন্ট টাইল */
+  .ggrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .gcard{position:relative;overflow:hidden;border:0;border-radius:22px;padding:14px 14px 12px;min-height:150px;gap:6px;color:#fff;
+    background:linear-gradient(150deg,color-mix(in srgb,var(--k) 92%,#fff) 0%,var(--k) 55%,color-mix(in srgb,var(--k) 70%,#000) 100%);
+    box-shadow:0 12px 26px -14px var(--k)}
+  .gcard::after{content:"";position:absolute;width:120px;height:120px;right:-40px;top:-40px;border-radius:50%;background:rgba(255,255,255,.14)}
+  .gcard:hover,.gcard:active{color:#fff}.gcard:active{transform:scale(.97)}
+  .gcard b{font-size:15.5px;line-height:1.35;color:#fff}
+  .gcard small{color:rgba(255,255,255,.85);font-size:12px}
+  .gcard .gm{background:rgba(255,255,255,.22);color:#fff;box-shadow:none}
+  .gcard .bar{background:rgba(255,255,255,.28)}.gcard .bar i{background:#fff}
+  .gcard .pc{color:#fff;font-weight:700}
+  .h2{font-size:21px}
+
+  /* মডেল টেস্টের শুরু-বোতাম ট্যাব বারের ওপরে */
+  .xset{bottom:var(--tabh);padding:12px 14px;gap:8px;border-radius:20px}
+  .xset .xchk{font-size:13.5px}
+  .xgo{width:100%}
+  .xhow{font-size:12.5px}
+}
+@media (max-width:1000px){.exbar{background:color-mix(in srgb,var(--sf) 88%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--line);padding-top:calc(8px + env(safe-area-inset-top,0px))}}
+
+/* ---------- মোবাইল: প্রথম দেখাতেই "ওয়াও" ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:translate(0,0)}50%{transform:translate(12px,-16px)}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes shine{0%{transform:translateX(-120%) skewX(-18deg)}60%,100%{transform:translateX(260%) skewX(-18deg)}}
+@keyframes ringglow{0%,100%{filter:drop-shadow(0 0 0 rgba(94,234,212,0))}50%{filter:drop-shadow(0 0 10px rgba(94,234,212,.7))}}
+@media (max-width:1000px){
+  /* নাম দেওয়ার পর্দা: রঙিন গ্রেডিয়েন্ট, ভাসমান আলো, কাচের কার্ড */
+  .pgate{background:radial-gradient(120% 80% at 10% 0%,#5EEAD4 0%,transparent 55%),radial-gradient(90% 70% at 100% 30%,#A78BFA 0%,transparent 55%),radial-gradient(90% 70% at 30% 100%,#FBBF24 0%,transparent 50%),linear-gradient(160deg,#0F766E,#134E4A 60%,#1E1B4B);overflow:hidden}
+  .pgate::before,.pgate::after{content:"";position:fixed;border-radius:50%;filter:blur(30px);opacity:.55;animation:floaty 9s ease-in-out infinite;pointer-events:none}
+  .pgate::before{width:240px;height:240px;background:#2DD4BF;top:8%;left:-60px}
+  .pgate::after{width:200px;height:200px;background:#F472B6;bottom:6%;right:-50px;animation-delay:-4s}
+  .pgate .plogin{position:relative;z-index:1;margin-top:10vh;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.6);box-shadow:0 30px 60px -20px rgba(0,0,0,.45);border-radius:28px;animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+  .pgate .pl-logo{width:76px;height:76px;border-radius:22px;box-shadow:0 14px 30px -8px rgba(15,118,110,.7);animation:pop .7s .15s cubic-bezier(.2,.8,.2,1) both}
+  .pgate .plogin h1{font-size:25px;background:linear-gradient(90deg,#0F766E,#7C3AED);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .pgate .pform .btn.pri{background:linear-gradient(135deg,#14B8A6,#0F766E);border:0;box-shadow:0 10px 22px -8px rgba(15,118,110,.8)}
+
+  /* হোম: একে একে ভেসে ওঠা */
+  .home>*{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+  .home>*:nth-child(2){animation-delay:.08s}.home>*:nth-child(3){animation-delay:.14s}.home>*:nth-child(4){animation-delay:.2s}
+  .ggrid .gcard{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+  .ggrid .gcard:nth-child(1){animation-delay:.18s}.ggrid .gcard:nth-child(2){animation-delay:.24s}.ggrid .gcard:nth-child(3){animation-delay:.3s}
+  .ggrid .gcard:nth-child(4){animation-delay:.36s}.ggrid .gcard:nth-child(5){animation-delay:.42s}.ggrid .gcard:nth-child(6){animation-delay:.48s}
+  .ggrid .gcard:nth-child(n+7){animation-delay:.54s}
+  /* হিরোতে আলোর ঝিলিক আর রিংয়ে আভা */
+  .hero .cont{position:relative;overflow:hidden}
+  .hero .cont::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(20,184,166,.18),transparent);animation:shine 3.6s 1s ease-in-out infinite}
+  .hr svg{animation:ringglow 3s ease-in-out infinite}
+  .hero h1{animation:rise .6s .1s both}
+
+  /* ট্যাব বার: সক্রিয় ট্যাবের পেছনে নরম পিল */
+  .tabbar a,.tabbar button{position:relative}
+  .tabbar .on::before{content:"";position:absolute;top:2px;left:50%;width:54px;height:32px;margin-left:-27px;border-radius:16px;background:var(--acw);z-index:-1;animation:pop .3s both}
+  .tabbar{isolation:isolate}
+
+  /* সাধারণ পাতা ও কার্ডেও মসৃণ প্রবেশ */
+  .res>*,.notes,.xcards .xcard{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+  .mb-logo{box-shadow:0 6px 14px -6px rgba(15,118,110,.8)}
+}
+@media (prefers-reduced-motion:reduce){
+  .pgate::before,.pgate::after,.pgate .plogin,.pgate .pl-logo,.home>*,.ggrid .gcard,.hero .cont::after,.hr svg,.hero h1,.tabbar .on::before,.res>*,.notes,.xcards .xcard{animation:none!important}
+}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,var(--line));background:var(--sf)}
+.btn.danger:hover{background:var(--badw);color:var(--bad)}
+.xlogout{align-self:flex-start;min-width:160px}
+@media (max-width:1000px){
+  .top .tr{display:flex;gap:8px;flex-wrap:wrap}
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .kpi{padding:12px;border-radius:18px}.kpi b{font-size:22px}.kpi small{font-size:11.5px}.kpi span{font-size:11px;line-height:1.4}
+  .xlogout{width:100%}
+}
+
+/* ---------- পরীক্ষার পাতা: আলাদা রঙিন জগৎ ---------- */
+html.inexam body{background:radial-gradient(120% 60% at 0% 0%,#E0E7FF 0%,transparent 60%),radial-gradient(100% 50% at 100% 20%,#FCE7F3 0%,transparent 55%),linear-gradient(180deg,#F5F3FF,#EEF2FF 50%,#F0FDFA)}
+html.inexam .main{background:transparent}
+.exbar2{position:sticky;top:0;z-index:30;margin:0;padding:12px clamp(14px,3vw,28px) 14px;color:#fff;
+  background:linear-gradient(120deg,#312E81 0%,#4338CA 38%,#0F766E 100%);box-shadow:0 14px 30px -18px rgba(49,46,129,.9);border-radius:0 0 26px 26px;overflow:hidden}
+.exbar2::before{content:"";position:absolute;width:260px;height:260px;right:-80px;top:-140px;border-radius:50%;background:radial-gradient(circle,rgba(244,114,182,.55),transparent 70%);pointer-events:none}
+.exbar2::after{content:"";position:absolute;width:200px;height:200px;left:-60px;bottom:-130px;border-radius:50%;background:radial-gradient(circle,rgba(94,234,212,.45),transparent 70%);pointer-events:none}
+.xb-top,.xb-row{position:relative;z-index:1;display:flex;align-items:center;gap:12px}
+.xb-x{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;font-weight:700}
+.xb-x:hover{color:#fff;background:rgba(255,255,255,.26)}
+.xb-t{flex:1;min-width:0;line-height:1.3}.xb-t small{display:block;font-size:11.5px;color:#C7D2FE;font-weight:600;letter-spacing:.3px}
+.xb-t b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xb-submit{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:9px 16px;min-height:42px;cursor:pointer;
+  font:800 14.5px var(--f);color:#3B0764;background:linear-gradient(135deg,#FDE68A,#FBBF24 55%,#F59E0B);box-shadow:0 8px 18px -6px rgba(245,158,11,.75)}
+.xb-submit:active{transform:scale(.96)}
+.xb-row{margin-top:12px}
+.xb-ring{position:relative;width:64px;height:64px;flex:none;display:grid;place-items:center}
+.xb-ring svg{position:absolute;inset:0}
+.xr-t{fill:rgba(255,255,255,.1);stroke:rgba(255,255,255,.2);stroke-width:6}
+.xr-v{fill:none;stroke:#5EEAD4;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 1s linear;filter:drop-shadow(0 0 6px rgba(94,234,212,.8))}
+.xb-ring b{position:relative;font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.xb-ring.low .xr-v{stroke:#FCA5A5;filter:drop-shadow(0 0 6px rgba(248,113,113,.9))}
+.xb-ring.low{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.xb-prog{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.xb-pl{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:#E0E7FF}.xb-pl b{font-size:15px;color:#fff;font-variant-numeric:tabular-nums}
+.xb-bar{height:9px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}
+.xb-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#5EEAD4,#A78BFA,#F472B6);transition:width .35s}
+.xb-sub{display:none}
+html.inexam .xinfo{background:transparent;border:0;color:#4338CA;font-weight:600;padding-top:12px}
+html.inexam .xsec{background:linear-gradient(90deg,#4338CA,#7C3AED);color:#fff;border-radius:12px;box-shadow:0 8px 18px -12px #4338CA}
+html.inexam .xq{border:0;box-shadow:0 6px 18px -12px rgba(67,56,202,.45);border-radius:18px}
+html.inexam .xqt b{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 6px;margin-right:6px;border-radius:9px;background:#EEF2FF;color:#4338CA;font-size:14px}
+html.inexam .bub.on{background:#312E81;border-color:#312E81;color:#312E81;box-shadow:0 0 0 3px rgba(99,102,241,.25)}
+html.inexam .xfab{background:linear-gradient(135deg,#4338CA,#7C3AED);box-shadow:0 10px 24px -8px rgba(76,29,149,.7)}
+html.inexam .xfab b{color:#4338CA}
+html.inexam .xend .btn.pri{background:linear-gradient(135deg,#FBBF24,#F59E0B);border:0;color:#3B0764;font-weight:800;min-height:50px;padding:10px 26px;border-radius:999px}
+html.inexam .omr{top:132px;max-height:calc(100vh - 146px);border-radius:20px;margin:16px 16px 0 0;border:0;box-shadow:0 10px 30px -16px rgba(67,56,202,.5)}
+@media (min-width:1001px){.exbar2{border-radius:0 0 26px 26px;margin:0 16px}}
+@media (max-width:1000px){
+  .exbar2{padding-top:calc(10px + env(safe-area-inset-top,0px));border-radius:0 0 24px 24px}
+  html.inexam .omr{margin:0;border-radius:0;top:0;max-height:none}
+}
+@media (prefers-reduced-motion:reduce){.xb-ring.low{animation:none}.xr-v{transition:none}}
+.xr-v{filter:none}.xb-ring{border-radius:50%;box-shadow:0 0 18px -2px rgba(94,234,212,.55)}
+.xb-ring.low{box-shadow:0 0 18px -2px rgba(248,113,113,.7)}.xb-ring.low .xr-v{filter:none}
+
+/* ---------- পরীক্ষা: লাইভ ভাব — জ্বলা-নেভা বিন্দু আর ছড়িয়ে পড়া বৃত্ত ---------- */
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes spread{0%{transform:scale(1);opacity:.75}100%{transform:scale(2.8);opacity:0}}
+@keyframes spreadRing{0%{transform:scale(.92);opacity:.7}100%{transform:scale(1.55);opacity:0}}
+.xb-t small{display:flex;align-items:center;gap:7px;color:#FECACA;font-weight:800;letter-spacing:.6px}
+.live{position:relative;width:10px;height:10px;flex:none}
+.live i,.live::before,.live::after{content:"";position:absolute;inset:0;border-radius:50%;background:#F87171}
+.live i{background:#EF4444;box-shadow:0 0 8px #EF4444;animation:blink 1.2s ease-in-out infinite;z-index:1}
+.live::before{animation:spread 1.6s ease-out infinite}
+.live::after{animation:spread 1.6s .8s ease-out infinite}
+.xb-ring::before,.xb-ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(94,234,212,.7);animation:spreadRing 2.4s ease-out infinite;pointer-events:none}
+.xb-ring::after{animation-delay:1.2s}
+.xb-ring.low::before,.xb-ring.low::after{border-color:rgba(248,113,113,.85);animation-duration:1.2s}
+.xb-ring.low::after{animation-delay:.6s}
+.xb-bar i{position:relative;overflow:hidden}
+.xb-bar i::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);animation:barshine 2.2s ease-in-out infinite}
+@keyframes barshine{to{left:110%}}
+html.inexam .bub.on{animation:pop .3s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){.live i,.live::before,.live::after,.xb-ring::before,.xb-ring::after,.xb-bar i::after,html.inexam .bub.on{animation:none}}

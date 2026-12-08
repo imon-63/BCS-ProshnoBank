@@ -45,7 +45,7 @@
   function blankP() { return { done: {}, seen: {}, res: {}, last: '', upd: 0, exams: [] }; }
   var ME = U.store.get('bcsn-profile', null), P = blankP(), pdb = null, saveT = null;
   function loadLocal() {
-    P = blankP(); if (!ME) return;
+    P = blankP(); if (!ME || ME.admin) return;
     var d = U.store.get('bcsn-p-' + ME.id, null);
     if (!d && !U.store.get('bcsn-migrated', 0)) { /* আগের (নামহীন) অগ্রগতি প্রথম প্রোফাইলে নিয়ে আসা */
       d = { done: U.store.get('bcsn-done', {}), seen: U.store.get('bcsn-seen', {}), res: U.store.get('bcsn-res', {}), last: U.store.get('bcsn-last', ''), upd: 1 };
@@ -63,7 +63,7 @@
     return ch;
   }
   function save() {
-    if (!ME) return;
+    if (!ME || ME.admin) return;
     P.upd = Date.now(); U.store.set('bcsn-p-' + ME.id, P);
     if (!pdb) return;
     clearTimeout(saveT);
@@ -72,7 +72,7 @@
     }, 1500);
   }
   function loadRemote() {
-    if (!pdb || !ME) return;
+    if (!pdb || !ME || ME.admin) return;
     var id = ME.id, tm = setTimeout(function () { tm = null; }, 10000);
     try {
       pdb.doc('profiles/' + id).get().then(function (snap) {
@@ -120,6 +120,7 @@
   function renderMe() {
     var n = 0; ORDER.forEach(function (id) { if (P.done[id]) n++; });
     var p = ORDER.length ? n / ORDER.length : 0;
+    if (ME && ME.admin) { $('me').innerHTML = '<a class="mlog" href="#admin"><span class="mav">অ</span><span class="mt"><b>অ্যাডমিন</b><small>সব ইউজারের অগ্রগতি দেখুন</small></span></a>'; return; }
     if (!ME) { $('me').innerHTML = '<a class="mlog" href="#profile"><span class="mav">?</span><span class="mt"><b>নাম দিয়ে ঢুকুন</b><small>অগ্রগতি জমা রাখতে</small></span></a>'; return; }
     $('me').innerHTML = '<a class="mlog" href="#profile" title="আমার প্রোফাইল">' + ring(p, 52, 6, bn(Math.round(p * 100)) + '% সম্পন্ন')
       + '<span class="mt"><b>' + esc(ME.name) + '</b><small>' + bn(n) + '/' + bn(ORDER.length) + ' সাবটপিক শেষ · প্রোফাইল</small></span><span class="pct">' + bn(Math.round(p * 100)) + '%</span></a>';
@@ -253,8 +254,7 @@
 
   function topMain() {
     if (window.innerWidth > 1000) return;
-    var go = function () { var mn = $('main'); if (mn) window.scrollTo(0, mn.getBoundingClientRect().top + window.pageYOffset); };
-    go(); setTimeout(go, 60); setTimeout(go, 400);
+    window.scrollTo(0, 0);
   }
 
   /* ---------- ফলাফল ---------- */
@@ -330,7 +330,122 @@
     var inp = $('pname'); if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 30);
   }
   function closeGate() { var g = $('pgate'); if (g) g.remove(); document.documentElement.classList.remove('gated'); }
-  function enter(name) { if (!login(name)) { U.toast('নাম লিখুন'); return; } closeGate(); U.toast('স্বাগতম, ' + ME.name + '!'); location.hash = P.last && byId[P.last] ? U.toHash(P.last) : 'home'; route(); }
+  /* ---------- অ্যাডমিন: "admin" নামে ঢুকলে পাসওয়ার্ড লাগে ---------- */
+  var ADMIN_HASH = '14678ff8d83fc4bc2ff56328b5d14c47ec23a66ac17d252181b56680e5ecb679';
+  function sha256(t) {
+    if (!(window.crypto && crypto.subtle)) return Promise.reject(new Error('no crypto'));
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
+  }
+  function renderAdminPw() {
+    var gate = $('pgate'); if (!gate) return;
+    gate.innerHTML = '<div class="plogin"><span class="pl-logo" aria-hidden="true">' + (document.querySelector('.logo') || {}).innerHTML + '</span>'
+      + '<h1>অ্যাডমিন লগইন</h1><p class="muted">অ্যাডমিন হিসেবে ঢুকতে পাসওয়ার্ড দিন।</p>'
+      + '<form id="apform" class="pform" autocomplete="off"><label class="sr" for="apw">পাসওয়ার্ড</label><input id="apw" type="password" placeholder="পাসওয়ার্ড" required><button class="btn pri" type="submit">ঢুকুন →</button></form>'
+      + '<button type="button" class="btn" data-apback="1">← সাধারণ ইউজার হিসেবে ঢুকুন</button></div>';
+    var inp = $('apw'); if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 30);
+  }
+  function adminLogin(pw) {
+    sha256(pw).then(function (h) {
+      if (h !== ADMIN_HASH) { U.toast('পাসওয়ার্ড ভুল'); var i = $('apw'); if (i) { i.value = ''; i.focus(); } return; }
+      ME = { id: 'admin', name: 'অ্যাডমিন', admin: true }; U.store.set('bcsn-profile', ME); P = blankP();
+      closeGate(); U.toast('অ্যাডমিন হিসেবে ঢুকেছেন'); if (location.hash === '#admin') route(); else location.hash = 'admin';
+    }, function () { U.toast('এই ব্রাউজারে পাসওয়ার্ড যাচাই করা যাচ্ছে না'); });
+  }
+  var AD = { q: '', open: null, users: null, loading: false, err: '' };
+  function localUsers() {
+    var out = {}, names = {};
+    (U.store.get('bcsn-known', []) || []).forEach(function (n) { names[hashId(n.toLowerCase())] = n; });
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i); if (!k || k.indexOf('bcsn-p-') !== 0) continue;
+        var id = k.slice(7), d = U.store.get(k, null); if (!d || id === 'admin') continue;
+        out[id] = { id: id, name: d.name || names[id] || '(নাম অজানা)', d: d, where: 'এই ব্রাউজার' };
+      }
+    } catch (e) {}
+    return out;
+  }
+  function loadUsers() {
+    AD.loading = true; AD.err = '';
+    var map = localUsers();
+    var done = function () { AD.loading = false; AD.users = Object.keys(map).map(function (k) { return map[k]; }); if (S.view === 'admin') renderAdmin(); };
+    if (!pdb) { AD.err = window.claude ? 'অনলাইন ডেটাবেস এখনো যুক্ত হয়নি — শুধু এই ব্রাউজারের ইউজার দেখানো হচ্ছে।' : 'এই সাইটে অনলাইন ডেটাবেস নেই — শুধু এই ব্রাউজারে যাঁরা ঢুকেছেন তাঁদের দেখা যাবে।'; done(); return; }
+    var tm = setTimeout(function () { tm = null; AD.err = 'অনলাইন ডেটা আনতে দেরি হচ্ছে — আপাতত এই ব্রাউজারের ইউজার দেখানো হচ্ছে।'; done(); }, 10000);
+    try {
+      pdb.collection('profiles').limit(1000).get().then(function (snap) {
+        if (!tm) return; clearTimeout(tm);
+        snap.docs.forEach(function (doc) {
+          var d = doc.data() || {}, id = doc.id, l = map[id];
+          if (l && (l.d.upd || 0) > (d.upd || 0)) { l.where = 'অনলাইন + এই ব্রাউজার'; return; }
+          map[id] = { id: id, name: d.name || (l && l.name) || '(নাম অজানা)', d: d, where: l ? 'অনলাইন + এই ব্রাউজার' : 'অনলাইন' };
+        });
+        done();
+      }, function () { if (!tm) return; clearTimeout(tm); AD.err = 'অনলাইন ডেটা পড়া যায়নি — শুধু এই ব্রাউজারের ইউজার দেখানো হচ্ছে।'; done(); });
+    } catch (e) { if (tm) clearTimeout(tm); done(); }
+  }
+  function ago(t) {
+    if (!t) return '—'; var m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return 'এইমাত্র'; if (m < 60) return bn(m) + ' মিনিট আগে'; var h = Math.round(m / 60); if (h < 24) return bn(h) + ' ঘণ্টা আগে';
+    var d = Math.round(h / 24); return bn(d) + ' দিন আগে';
+  }
+  function ustat(d) {
+    var done = 0, seen = 0, ok = 0, wr = 0, k; d = d || {};
+    for (k in (d.done || {})) if (byId[k]) done++;
+    for (k in (d.seen || {})) if (byId[k]) seen++;
+    for (k in (d.res || {})) { var r = d.res[k]; if (r) { ok += r.ok || 0; wr += r.wrong || 0; } }
+    var ex = (d.exams || []).slice().sort(function (a, b) { return b.at - a.at; });
+    return { done: done, seen: seen, acc: ok + wr ? Math.round(ok / (ok + wr) * 100) : null, nq: ok + wr, ex: ex, last: byId[d.last] };
+  }
+  function renderAdmin() {
+    if (!ME || !ME.admin) { location.hash = 'home'; return; }
+    if (!AD.users && !AD.loading) { loadUsers(); }
+    var head = '<header class="top"><div class="tl"><p class="crumb"><a href="#home">হোম</a> › অ্যাডমিন</p><h1>সব ইউজারের অগ্রগতি</h1></div>'
+      + '<div class="tr"><button type="button" class="btn" data-adact="reload">↻ নতুন করে আনুন</button><button type="button" class="btn" data-adact="logout">লগআউট</button></div></header>';
+    if (!AD.users) { $('main').innerHTML = head + '<div class="loading"><span class="sp"></span>ইউজারদের ডেটা আনা হচ্ছে…</div>'; return; }
+    var q = AD.q.trim().toLowerCase(), now = Date.now();
+    var list = AD.users.map(function (u) { u.s = ustat(u.d); return u; })
+      .filter(function (u) { return !q || String(u.name).toLowerCase().indexOf(q) > -1; })
+      .sort(function (a, b) { return (b.d.upd || 0) - (a.d.upd || 0); });
+    var today = AD.users.filter(function (u) { return now - (u.d.upd || 0) < 864e5; }).length;
+    var week = AD.users.filter(function (u) { return now - (u.d.upd || 0) < 7 * 864e5; }).length;
+    var tex = 0; AD.users.forEach(function (u) { tex += (u.d.exams || []).length; });
+    var rows = list.map(function (u) {
+      var s = u.s, le = s.ex[0], open = AD.open === u.id;
+      var h = '<button type="button" class="arow' + (open ? ' on' : '') + '" data-aduser="' + esc(u.id) + '" aria-expanded="' + open + '">'
+        + '<span class="an"><b>' + esc(u.name) + '</b><small>' + ago(u.d.upd) + ' · ' + esc(u.where) + '</small></span>'
+        + '<span class="ac"><small>পড়া শেষ</small><b>' + bn(s.done) + '</b></span>'
+        + '<span class="ac"><small>খোলা</small><b>' + bn(s.seen) + '</b></span>'
+        + '<span class="ac"><small>প্র্যাকটিস</small><b>' + (s.acc == null ? '—' : bn(s.acc) + '%') + '</b></span>'
+        + '<span class="ac"><small>মডেল টেস্ট</small><b>' + bn(s.ex.length) + (le ? ' · ' + bn(le.marks) + '/' + bn(le.n) : '') + '</b></span></button>';
+      if (open) {
+        var g = G.map(function (gr) {
+          var all = 0, dn = 0; topicsOf(gr.id).forEach(function (t) { subsOf(t.id).forEach(function (x) { all++; if ((u.d.done || {})[x.id]) dn++; }); });
+          var pc = all ? Math.round(dn / all * 100) : 0;
+          return '<div class="hrow"><span class="hn"><b>' + esc(gr.name) + '</b><small>' + bn(dn) + '/' + bn(all) + ' সাবটপিক</small></span><span class="hb"><i class="' + (pc >= 60 ? 'g' : pc >= 25 ? 'a' : 'r') + '" style="width:' + pc + '%"></i></span><span class="hp">' + bn(pc) + '%</span><span class="hc"></span></div>';
+        }).join('');
+        var ex = s.ex.slice(0, 10).map(function (e) {
+          var d = new Date(e.at); return '<li><b>' + esc(e.title) + '</b> — ' + bn(e.marks) + '/' + bn(e.n) + ' <small>(' + bn(e.ok) + ' সঠিক, ' + bn(e.wrong) + ' ভুল · ' + bn(d.getDate()) + '/' + bn(d.getMonth() + 1) + ')</small></li>';
+        }).join('');
+        var weak = Object.keys(u.d.res || {}).filter(function (k) { var r = u.d.res[k]; return byId[k] && r && r.ok + r.wrong > 0 && r.ok / (r.ok + r.wrong) < 0.5; }).slice(0, 8)
+          .map(function (k) { return '<span class="chip">' + esc(byId[k].name) + '</span>'; }).join('');
+        h += '<div class="adet"><p class="muted">শেষ পড়া: <b>' + (s.last ? esc(s.last.name) : '—') + '</b> · প্র্যাকটিসে মোট ' + bn(s.nq) + ' প্রশ্নের উত্তর</p>'
+          + '<div class="hist">' + g + '</div>'
+          + (ex ? '<h3 class="h3">মডেল টেস্ট (সর্বশেষ ১০টি)</h3><ul class="alist">' + ex + '</ul>' : '<p class="muted">এখনো কোনো মডেল টেস্ট দেননি।</p>')
+          + (weak ? '<h3 class="h3">দুর্বল সাবটপিক</h3><div class="chips">' + weak + '</div>' : '') + '</div>';
+      }
+      return h;
+    }).join('');
+    $('main').innerHTML = head + '<div class="res">'
+      + (AD.err ? '<div class="key warn"><span class="ki" aria-hidden="true">!</span><p>' + esc(AD.err) + '</p></div>' : '')
+      + '<div class="kpis"><div class="kpi"><small>মোট ইউজার</small><b>' + bn(AD.users.length) + '</b><span>নাম দিয়ে ঢুকেছেন</span></div>'
+      + '<div class="kpi"><small>সক্রিয়</small><b>' + bn(today) + '</b><span>গত ২৪ ঘণ্টায় · ৭ দিনে ' + bn(week) + '</span></div>'
+      + '<div class="kpi a"><small>মোট মডেল টেস্ট</small><b>' + bn(tex) + '</b><span>সব ইউজার মিলিয়ে</span></div></div>'
+      + '<label class="srch adsrch"><span class="sr">ইউজার খুঁজুন</span><input id="adq" type="search" placeholder="নাম দিয়ে খুঁজুন…" value="' + esc(AD.q) + '" autocomplete="off"></label>'
+      + '<section class="card"><div class="alist2">' + (rows || '<p class="muted">কোনো ইউজার পাওয়া যায়নি।</p>') + '</div></section></div>';
+  }
+
+  function enter(name) {
+    if (String(name || '').trim().toLowerCase() === 'admin') { renderAdminPw(); return; }
+    if (!login(name)) { U.toast('নাম লিখুন'); return; } closeGate(); U.toast('স্বাগতম, ' + ME.name + '!'); location.hash = P.last && byId[P.last] ? U.toHash(P.last) : 'home'; route(); }
 
   /* ---------- আমার প্রোফাইল ---------- */
   function renderProfile() {
@@ -339,7 +454,7 @@
     var tOk = 0, tW = 0, np = 0; for (var k in P.res) if (byId[k]) { tOk += P.res[k].ok; tW += P.res[k].wrong; np++; }
     var acc = tOk + tW ? Math.round(tOk / (tOk + tW) * 100) : 0, last = byId[P.last];
     var h = '<header class="top"><div class="tl"><p class="crumb"><a href="#home">হোম</a> › আমার প্রোফাইল</p><h1>' + esc(ME.name) + '</h1></div>'
-      + '<div class="tr"><button type="button" class="btn" data-pact="switch">অন্য নামে ঢুকুন</button></div></header><div class="res">'
+      + '<div class="tr"><button type="button" class="btn danger" data-pact="logout">লগআউট</button><button type="button" class="btn" data-pact="switch">অন্য নামে ঢুকুন</button></div></header><div class="res">'
       + '<div class="kpis"><div class="kpi"><small>পড়া শেষ</small><b>' + bn(n) + '/' + bn(ORDER.length) + '</b><span>সাবটপিক</span></div>'
       + '<div class="kpi"><small>খোলা হয়েছে</small><b>' + bn(seen) + '</b><span>সাবটপিক</span></div>'
       + '<div class="kpi a"><small>প্র্যাকটিস</small><b>' + bn(np) + '</b><span>সাবটপিক · নির্ভুলতা ' + bn(acc) + '%</span></div></div>'
@@ -351,7 +466,8 @@
         return '<a class="hrow" href="#' + (first ? U.toHash(first) : 'home') + '"><span class="hn"><b>' + esc(g.name) + '</b><small>' + bn(dn) + ' শেষ · ' + bn(sn) + ' চলমান · মোট ' + bn(all) + '</small></span>'
           + '<span class="hb"><i class="' + c + '" style="width:' + pc + '%"></i></span><span class="hp ' + c + '">' + bn(pc) + '%</span><span class="hc"></span></a>';
       }).join('') + '</div></section>'
-      + '<p class="fine">অগ্রগতি “' + esc(ME.name) + '” নামে ' + (window.claude ? 'এই ব্রাউজারে ও অনলাইনে জমা থাকে। অন্য ডিভাইসে একই নাম দিয়ে ঢুকলে সব ফিরে পাবেন।' : 'এই ব্রাউজারে জমা থাকে।') + '</p></div>';
+      + '<p class="fine">অগ্রগতি “' + esc(ME.name) + '” নামে ' + (window.claude ? 'এই ব্রাউজারে ও অনলাইনে জমা থাকে। অন্য ডিভাইসে একই নাম দিয়ে ঢুকলে সব ফিরে পাবেন।' : 'এই ব্রাউজারে জমা থাকে।') + '</p>'
+      + '<button type="button" class="btn danger xlogout" data-pact="logout">লগআউট</button><p class="fine">লগআউট করলে অগ্রগতি মুছে যায় না — একই নামে আবার ঢুকলে সব ফিরে পাবেন।</p></div>';
     $('main').innerHTML = h;
   }
 
@@ -404,6 +520,36 @@
     }); });
     return out;
   }
+  /* স্মার্ট বাছাই: আসল বিগত প্রশ্ন ~অর্ধেক, আগে না-আসা প্রশ্ন আগে, আগের ভুল ও দুর্বল সাবটপিক বেশি,
+     আর এক সাবটপিক থেকে বেশি নয় — যাতে পুরো সিলেবাস ছড়িয়ে আসে */
+  function qkey(o) { return hashId(String(o.q || '') + '|' + String(o.a || '')); }
+  function xmem(kind) { return ME ? U.store.get('bcsn-x' + kind + '-' + ME.id, {}) : {}; }
+  function xmemSet(kind, m, cap) {
+    if (!ME) return; var ks = Object.keys(m);
+    if (ks.length > cap) { ks.sort(function (a, b) { return m[a] - m[b]; }); ks.slice(0, ks.length - cap).forEach(function (k) { delete m[k]; }); }
+    U.store.set('bcsn-x' + kind + '-' + ME.id, m);
+  }
+  function smartPick(pool, k) {
+    if (pool.length <= k) return shuffle(pool.slice());
+    var seen = xmem('seen'), wrong = xmem('wrong');
+    pool.forEach(function (c) {
+      var key = qkey(c.o), w = 1;
+      if (c.o.src) w *= 2.2;                 // আসল বিগত পরীক্ষার প্রশ্ন
+      if (!seen[key]) w *= 3; else w *= 1 / (1 + Math.max(0, 10 - (Date.now() - seen[key]) / 864e5) / 5);
+      if (wrong[key]) w *= 2.5;              // আগের মডেল টেস্টে ভুল করেছিলেন
+      if (status(c.sid) === 'weak') w *= 1.6;
+      c.r = Math.pow(Math.random(), 1 / w);   // ওজনযুক্ত এলোমেলো (Efraimidis–Spirakis)
+    });
+    pool.sort(function (a, b) { return b.r - a.r; });
+    var nsub = {}, subs = 0; pool.forEach(function (c) { if (!nsub[c.sid]) { nsub[c.sid] = 1; subs++; } });
+    var cap = Math.max(2, Math.ceil(k / Math.max(1, subs)) + 1), cnt = {}, out = [], rest = [];
+    pool.forEach(function (c) {
+      if (out.length >= k) return;
+      if ((cnt[c.sid] || 0) < cap) { cnt[c.sid] = (cnt[c.sid] || 0) + 1; out.push(c); } else rest.push(c);
+    });
+    for (var i = 0; out.length < k && i < rest.length; i++) out.push(rest[i]);
+    return shuffle(out);
+  }
   function startExam() {
     var p = PRESETS.filter(function (x) { return x.id === XS.pick; })[0]; if (!p) return;
     var tids = presetTids(p);
@@ -414,15 +560,16 @@
         p.sids.forEach(function (sid) { ((BODY[sid] || {}).questions || []).forEach(function (o) { if (o.opts && o.opts.indexOf(o.a) > -1) qs.push({ o: o, sid: sid, part: (byId[sid] || {}).name || '' }); }); });
       } else if (p.parts) {
         p.parts.forEach(function (x) {
-          var k = Math.round(x[2] * p.scale), pool = shuffle(mcqsOf(x[1])).slice(0, k);
+          var k = Math.round(x[2] * p.scale), pool = smartPick(mcqsOf(x[1]), k);
           pool.forEach(function (q) { q.part = x[0]; qs.push(q); });
           secs.push([x[0], pool.length]);
         });
       } else {
-        qs = shuffle(mcqsOf(tids)).slice(0, XS.n);
+        qs = smartPick(mcqsOf(tids), XS.n);
         qs.forEach(function (q) { q.part = p.past ? 'বিগত বিসিএসের প্রশ্ন' : topicOf[byId[q.sid].topicId].name; });
       }
       if (!qs.length) { $('main').innerHTML = '<div class="state"><h3>প্রশ্ন পাওয়া যায়নি</h3><p>ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p><a class="btn" href="#exam">ফিরে যান</a></div>'; return; }
+      if (!p.sids) { var sm = xmem('seen'), now = Date.now(); qs.forEach(function (q) { sm[qkey(q.o)] = now; }); xmemSet('seen', sm, 6000); }
       EX = { title: p.name, full: !!(p.full || p.paper), qs: qs.map(function (q) { return { q: q.o.q, opts: q.o.opts, a: q.o.a, ex: q.o.ex || '', note: q.o.note || '', tag: q.o.tag || '', src: q.o.src || '', sid: q.sid, part: q.part }; }),
         secs: secs, ans: {}, start: Date.now(), dur: Math.round(qs.length * 36), neg: XS.neg, strict: XS.strict };
       exSave(); XS.omr = false; renderExam(); window.scrollTo(0, 0); topMain();
@@ -435,7 +582,7 @@
     if (!EX || S.view !== 'exam') return;
     exTimer = setInterval(function () {
       if (!EX || S.view !== 'exam') { clearInterval(exTimer); return; }
-      var l = exLeft(), el = $('extime'); if (el) { el.textContent = clock(l); el.parentNode.classList.toggle('low', l <= 300); }
+      var l = exLeft(), el = $('extime'); if (el) { el.textContent = clock(l); var rg = $('exring'); if (rg) { rg.classList.toggle('low', l <= 300); var a = $('exarc'); if (a) a.setAttribute('stroke-dashoffset', ((1 - l / EX.dur) * 2 * Math.PI * 26).toFixed(1)); } var e2 = $('extime2'); if (e2) e2.textContent = clock(l); }
       if (l <= 0) { clearInterval(exTimer); submitExam(true); }
     }, 1000);
   }
@@ -465,9 +612,13 @@
       return head + '<article class="xq" id="xq' + n + '"><p class="xqt"><b>' + bn(n + 1) + '.</b> ' + U.inl(q.q) + '</p><ol class="xop">'
         + q.opts.map(function (op, k) { return '<li><span>(' + (R.LET[k] || '') + ')</span> ' + U.inl(op) + '</li>'; }).join('') + '</ol>' + bubbles(n, 'ibub') + '</article>';
     }).join('');
-    $('main').innerHTML = '<header class="top exbar"><div class="tl"><p class="crumb"><a href="#home">হোম</a> › মডেল টেস্ট</p><h1>' + esc(EX.title) + '</h1></div>'
-      + '<div class="tr xstat"><span class="xclock"><small>সময় বাকি</small><b id="extime">' + clock(exLeft()) + '</b></span><span class="xcnt"><small>উত্তর</small><b id="excnt">' + bn(answered()) + '/' + bn(EX.qs.length) + '</b></span>'
-      + '<button type="button" class="btn pri" data-xact="submit">জমা দিন</button></div></header>'
+    var RC = 2 * Math.PI * 26;
+    $('main').innerHTML = '<header class="exbar2" id="exbar"><div class="xb-top"><a class="xb-x" href="#home" aria-label="পরীক্ষা থেকে বের হন (পরীক্ষা চলতে থাকবে)">✕</a>'
+      + '<div class="xb-t"><small><span class="live" aria-hidden="true"><i></i></span>LIVE · মডেল টেস্ট চলছে</small><b>' + esc(EX.title) + '</b></div>'
+      + '<button type="button" class="xb-submit" data-xact="submit"><span>জমা দিন</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></button></div>'
+      + '<div class="xb-row"><div class="xb-ring" id="exring" role="timer" aria-label="সময় বাকি"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="xr-t"/><circle cx="32" cy="32" r="26" class="xr-v" id="exarc" stroke-dasharray="' + RC.toFixed(1) + '" stroke-dashoffset="0" transform="rotate(-90 32 32)"/></svg><b id="extime">' + clock(exLeft()) + '</b></div>'
+      + '<div class="xb-prog"><div class="xb-pl"><span>উত্তর দিয়েছেন</span><b id="excnt">' + bn(answered()) + '/' + bn(EX.qs.length) + '</b></div><div class="xb-bar"><i id="exprog" style="width:' + (answered() / EX.qs.length * 100) + '%"></i></div>'
+      + '<div class="xb-pl xb-sub"><span>সময় বাকি</span><b id="extime2">' + clock(exLeft()) + '</b></div></div></div></header>'
       + '<div class="xinfo">মোট ' + bn(EX.qs.length) + ' প্রশ্ন · প্রতিটি ১ নম্বর' + (EX.neg ? ' · ভুল উত্তরে −০.৫' : ' · নেগেটিভ মার্ক নেই') + ' · সময় ' + bn(Math.round(EX.dur / 60)) + ' মিনিট</div>'
       + '<div class="xwrap"><section class="paper">' + paper + '<div class="xend"><button type="button" class="btn pri" data-xact="submit">উত্তরপত্র জমা দিন</button></div></section>'
       + '<aside class="omr' + (XS.omr ? ' open' : '') + '" id="omr"><div class="omrbar"><button type="button" class="qclose" data-xact="omr-close">← প্রশ্নপত্রে ফিরুন</button></div>' + omrSheet() + '</aside></div>'
@@ -475,6 +626,7 @@
       + '<div class="xconfirm" id="xconfirm" hidden></div>';
     document.documentElement.classList.toggle('omropen', XS.omr);
     document.documentElement.classList.add('inexam');
+    (function () { var a = $('exarc'), l = exLeft(); if (a) a.setAttribute('stroke-dashoffset', ((1 - l / EX.dur) * 2 * Math.PI * 26).toFixed(1)); var rg = $('exring'); if (rg) rg.classList.toggle('low', l <= 300); })();
     tick();
   }
   function fill(n, k) {
@@ -488,6 +640,7 @@
     });
     var row = document.querySelector('.orow [data-jq="' + n + '"]'); if (row) row.parentNode.classList.toggle('done', EX.ans[n] !== undefined);
     var t = bn(answered()) + '/' + bn(EX.qs.length); if ($('excnt')) $('excnt').textContent = t; if ($('exfab')) $('exfab').textContent = t;
+    if ($('exprog')) $('exprog').style.width = (answered() / EX.qs.length * 100) + '%';
   }
   function askSubmit() {
     var box = $('xconfirm'), left = EX.qs.length - answered();
@@ -504,6 +657,9 @@
       if (p === undefined) return;
       if (q.opts[p] === q.a) { ok++; b.ok++; } else { wrong++; b.wrong++; }
     });
+    var wm = xmem('wrong'), now = Date.now();
+    EX.qs.forEach(function (q, n) { var p = EX.ans[n], key = qkey(q); if (p === undefined) return; if (q.opts[p] === q.a) delete wm[key]; else wm[key] = now; });
+    xmemSet('wrong', wm, 3000);
     var secs = Math.min(EX.dur, Math.round((Date.now() - EX.start) / 1000));
     EXR = { title: EX.title, qs: EX.qs, ans: EX.ans, neg: EX.neg, ok: ok, wrong: wrong, n: EX.qs.length, by: by, secs: secs, at: Date.now(),
       marks: ok - (EX.neg ? wrong * 0.5 : 0), auto: !!auto };
@@ -561,7 +717,8 @@
     }).join('');
     $('main').innerHTML = '<header class="top"><div class="tl"><p class="crumb"><a href="#home">হোম</a> › মডেল টেস্ট</p><h1>মডেল টেস্ট</h1></div></header><div class="res">'
       + (EX ? '<a class="cont pcont" href="#exam" data-xact="resume"><span><small>চলমান পরীক্ষা · ' + clock(exLeft()) + ' বাকি</small><b>' + esc(EX.title) + '</b></span><span class="go">চালিয়ে যান →</span></a>' : '')
-      + '<p class="muted">বিষয় বেছে নিন — প্রতিবার প্রশ্নব্যাংক থেকে নতুন করে এলোমেলো প্রশ্নপত্র তৈরি হবে। উত্তর দেবেন OMR শিটের বৃত্ত ভরাট করে, ঠিক বিসিএস পরীক্ষার মতো।</p>'
+      + '<p class="muted">বিষয় বেছে নিন — প্রতিবার নতুন প্রশ্নপত্র তৈরি হবে; উত্তর দেবেন OMR শিটের বৃত্ত ভরাট করে, ঠিক বিসিএস পরীক্ষার মতো।</p>'
+      + '<p class="xhow">প্রশ্ন বাছাই: আসল বিগত বিসিএস প্রশ্ন বেশি · আগের টেস্টে আসেনি এমন প্রশ্ন আগে · আগে ভুল করা প্রশ্ন আবার আসবে · দুর্বল সাবটপিক থেকে একটু বেশি · এক সাবটপিক থেকে বেশি নয়, যাতে পুরো সিলেবাস ছড়িয়ে আসে।</p>'
       + '<div class="xcards">' + cards + '</div>'
       + (papers ? '<h2 class="h2">বিগত বিসিএস প্রশ্নপত্র — আসল প্রশ্নে পূর্ণ পরীক্ষা</h2><div class="xcards">' + papers + '</div>' : '')
       + '<section class="card xset"><div class="xrow">' + (p.full || p.paper ? '<span class="muted">' + (p.paper ? 'পুরো প্রশ্নপত্র, প্রশ্নপত্রের ক্রমে · সময় প্রতি প্রশ্নে ৩৬ সেকেন্ড' : 'প্রশ্নসংখ্যা ও সময় বিসিএসের নিয়মে নির্দিষ্ট।') + '</span>' : '<span class="xl">প্রশ্নসংখ্যা</span><div class="seg" role="group" aria-label="প্রশ্নসংখ্যা">' + [25, 50, 100].map(function (n) { return '<button type="button" data-xn="' + n + '" aria-pressed="' + (XS.n === n) + '">' + bn(n) + '</button>'; }).join('') + '</div><span class="muted">সময় ' + bn(Math.round(XS.n * 0.6)) + ' মিনিট</span>') + '</div>'
@@ -602,8 +759,13 @@
 
   /* ---------- রুট ---------- */
   function route() {
+    navOpen(false);
+    route2(); paintChrome();
+  }
+  function route2() {
     var h = (location.hash || '').replace(/^#/, '');
     if (!ME) { S.view = 'login'; renderTree(); renderMe(); renderLogin(); return; }
+    if (ME.admin && (h === 'admin' || !h || h === 'profile')) { S.view = 'admin'; renderTree(); renderMe(); renderAdmin(); window.scrollTo(0, 0); return; }
     if (S.qopen && !hashMap[h]) qsheet(false);
     if (h !== 'exam') document.documentElement.classList.remove('omropen', 'inexam');
     if (h === 'profile') { S.view = 'profile'; }
@@ -624,17 +786,51 @@
     var cur = window.innerWidth > 1000 && document.querySelector('.sub.cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
   }
 
+  /* ---------- মোবাইল: অ্যাপের মতো উপরের বার, নিচের ট্যাব ও বিষয়ের মেনু ---------- */
+  function navOpen(on) {
+    document.documentElement.classList.toggle('navopen', !!on);
+    var sc = $('scrim'); if (sc) sc.hidden = !on;
+    if (on) { var cur = document.querySelector('.sub.cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'center' }); }
+  }
+  var TITLES = { home: 'BCS প্রশ্নব্যাংক', exam: 'মডেল টেস্ট', examres: 'ফলাফল', results: 'আমার ফলাফল', profile: 'প্রোফাইল', admin: 'অ্যাডমিন', result: 'ফলাফল' };
+  function paintChrome() {
+    var t = TITLES[S.view] || '';
+    if (S.view === 'study' && byId[S.sel]) { var tp = topicOf[byId[S.sel].topicId]; t = tp ? tp.name : ''; }
+    if ($('mbTitle')) $('mbTitle').textContent = t || 'BCS প্রশ্নব্যাংক';
+    var tab = S.view === 'study' ? 'topics' : S.view === 'examres' ? 'exam' : S.view === 'result' ? 'topics' : S.view === 'admin' ? 'profile' : S.view;
+    [].forEach.call(document.querySelectorAll('#tabbar [data-tab]'), function (a) { var on = a.getAttribute('data-tab') === tab; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    var pm = document.querySelector('#tabbar [data-tab="profile"]'); if (pm) pm.setAttribute('href', ME && ME.admin ? '#admin' : '#profile');
+    var mm = $('mbMe'); if (mm) mm.setAttribute('href', ME && ME.admin ? '#admin' : '#profile');
+  }
+  (function () { var l = document.querySelector('.side .logo'), m = document.querySelector('.mb-logo'); if (l && m) m.innerHTML = l.innerHTML; })();
+  if ($('mbMenu')) $('mbMenu').addEventListener('click', function () { navOpen(!document.documentElement.classList.contains('navopen')); });
+  if ($('tabTopics')) $('tabTopics').addEventListener('click', function () { navOpen(true); });
+  if ($('scrim')) $('scrim').addEventListener('click', function () { navOpen(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') navOpen(false); });
+  window.addEventListener('scroll', function () { document.documentElement.classList.toggle('scrolled', window.scrollY > 4); }, { passive: true });
+
   /* ---------- ইভেন্ট ---------- */
   $('q').addEventListener('input', function (e) { S.q = e.target.value; renderTree(); });
   $('filt').addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (!b) return; S.filter = +b.getAttribute('data-f'); renderFilt(); renderTree(); });
+  $('tree').addEventListener('click', function (e) { if (e.target.closest('.sub')) setTimeout(function () { navOpen(false); }, 0); });
   $('tree').addEventListener('click', function (e) { var b = e.target.closest('[data-g]'); if (!b) return; var id = b.getAttribute('data-g'); S.open[id] = !S.open[id]; renderTree(); });
-  document.addEventListener('submit', function (e) { if (e.target.id !== 'pform') return; e.preventDefault(); enter($('pname').value); });
+  document.addEventListener('submit', function (e) {
+    if (e.target.id === 'apform') { e.preventDefault(); adminLogin($('apw').value); return; }
+    if (e.target.id !== 'pform') return; e.preventDefault(); enter($('pname').value);
+  });
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-apback]')) renderLogin(); });
+  $('main').addEventListener('input', function (e) { if (e.target.id !== 'adq') return; AD.q = e.target.value; var pos = e.target.selectionStart; renderAdmin(); var i = $('adq'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} } });
   document.addEventListener('click', function (e) { var kn = e.target.closest('[data-known]'); if (kn) enter(kn.getAttribute('data-known')); });
   $('main').addEventListener('change', onExamChange);
   $('main').addEventListener('click', function (e) {
     if ((S.view === 'exam' || S.view === 'examres') && onExamClick(e)) return;
+    if (S.view === 'admin') {
+      var au = e.target.closest('[data-aduser]'); if (au) { var id = au.getAttribute('data-aduser'); AD.open = AD.open === id ? null : id; renderAdmin(); return; }
+      var aa = e.target.closest('[data-adact]');
+      if (aa) { var act = aa.getAttribute('data-adact'); if (act === 'reload') { AD.users = null; renderAdmin(); } else { ME = null; U.store.set('bcsn-profile', null); P = blankP(); AD.users = null; location.hash = 'home'; route(); } return; }
+    }
     var qsb = e.target.closest('[data-qsheet]'); if (qsb) { qsheet(qsb.getAttribute('data-qsheet') === 'open'); return; }
-    var pa = e.target.closest('[data-pact]'); if (pa) { ME = null; U.store.set('bcsn-profile', null); P = blankP(); route(); return; }
+    var pa = e.target.closest('[data-pact]'); if (pa) { ME = null; U.store.set('bcsn-profile', null); P = blankP(); U.toast(pa.getAttribute('data-pact') === 'logout' ? 'লগআউট হয়েছে' : 'নতুন নামে ঢুকুন'); route(); return; }
     var gc = e.target.closest('[data-gopen]'); if (gc) S.open[gc.getAttribute('data-gopen')] = true;
     var mf = e.target.closest('[data-mf]'); if (mf) { S.mapF = +mf.getAttribute('data-mf'); renderResult(); return; }
     var a = e.target.closest('[data-act]'), s = byId[S.sel];

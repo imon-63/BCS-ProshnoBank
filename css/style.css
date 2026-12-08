@@ -292,3 +292,83 @@ html.gated,html.gated body{overflow:hidden}
   .score{position:sticky;top:64px}
 }
 @media (max-width:1000px){html.qopen .qs>*{flex-shrink:0}}
+
+/* ---------- মডেল টেস্ট ও OMR ---------- */
+.xcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.xcard{text-align:left;border:1.5px solid var(--line);background:var(--sf);border-radius:16px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:64px}
+.xcard b{font-size:15.5px}.xcard small{font-size:12.5px;color:var(--ink3);line-height:1.5}
+.xcard.full{grid-column:span 2;background:var(--acw);border-color:transparent}
+.xcard.on{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 18%,transparent)}
+.xcard.on b{color:var(--aci)}
+.xset{display:flex;flex-direction:column;gap:12px;padding:16px 18px}
+.xrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}.xl{font-weight:700}
+.xchk{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.6;cursor:pointer}
+.xchk input{width:20px;height:20px;margin-top:3px;accent-color:var(--ac);flex:none}
+.xgo{align-self:flex-start;min-height:48px;padding:10px 22px;font-size:16px}
+.exbar{position:sticky;top:0;z-index:20;background:var(--sf)}
+.xstat{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.xclock,.xcnt{display:flex;flex-direction:column;line-height:1.25;background:var(--sk);border-radius:12px;padding:5px 12px;min-width:74px}
+.xclock small,.xcnt small{font-size:11.5px;color:var(--ink3);font-weight:700}.xclock b,.xcnt b{font-size:18px;font-variant-numeric:tabular-nums}
+.xclock.low{background:var(--badw)}.xclock.low b{color:var(--bad)}
+.xinfo{padding:10px clamp(16px,3vw,32px);font-size:13.5px;color:var(--ink2);background:var(--sk);border-bottom:1px solid var(--line)}
+.xwrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;align-items:start}
+.paper{padding:20px clamp(16px,3vw,32px) 60px;display:flex;flex-direction:column;gap:10px;max-width:860px}
+.xsec{font-size:15px;font-weight:800;color:var(--aci);background:var(--acw);border-radius:10px;padding:6px 12px;margin-top:10px}
+.xq{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:12px 16px;scroll-margin-top:120px}
+.xqt{font-weight:600;margin-bottom:4px}.xqt b{color:var(--ac);margin-right:2px}
+.xop{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;color:var(--ink2);font-size:15px}
+.xop span{font-weight:700;color:var(--ink)}
+.xend{padding:14px 0}
+.ibub{display:none}
+.omr{position:sticky;top:86px;max-height:calc(100vh - 100px);overflow-y:auto;border-left:1px solid var(--line);background:#FFFDF6;padding:14px 16px 20px}
+.omrbar{display:none}
+.omrh{display:flex;flex-direction:column;border-bottom:2px solid #D4A5A5;padding-bottom:8px;margin-bottom:10px}
+.omrh b{font-size:16px;color:#9F1239;letter-spacing:.3px}.omrh small{font-size:12px;color:var(--ink3)}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 14px}
+.ocol{display:flex;flex-direction:column}
+.orow{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dashed #F1D5D5}
+.onum{width:30px;flex:none;text-align:right;font-weight:700;font-size:13px;color:#9F1239;font-variant-numeric:tabular-nums}
+.orow.done .onum{color:var(--ink)}
+.obub,.ibub{gap:6px}.obub{display:flex}
+.bub{width:24px;height:24px;border-radius:50%;border:1.5px solid #C0727F;background:#fff;color:#9F1239;font:700 11.5px/1 var(--f);display:inline-grid;place-items:center;padding:0;cursor:pointer;flex:none}
+.bub:hover{background:#FDECEE}
+.bub.on{background:#111827;border-color:#111827;color:#111827}
+.ohint{font-size:12.5px;color:var(--ink3);margin-top:10px}
+.res-o{background:#FFFDF6;border-radius:12px;padding:10px}
+.res-o .bub{cursor:default}.res-o .bub.ok{background:var(--good);border-color:var(--good);color:#fff}
+.res-o .bub.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.res-o .bub.key{border:2.5px solid var(--good);color:var(--good)}
+.xfab{display:none}
+.xconfirm{position:fixed;inset:0;z-index:120;background:rgba(17,24,39,.45);display:grid;place-items:center;padding:16px}
+.xconfirm[hidden]{display:none}
+.xcbox{background:var(--sf);border-radius:20px;padding:22px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:10px;box-shadow:var(--sh)}
+.xcbox h3{font-size:20px}.xcb{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.xbig{display:flex;flex-direction:column;align-items:center;justify-content:center;width:150px;height:150px;border-radius:50%;border:10px solid rgba(255,255,255,.22);flex:none}
+.xbig b{font-size:40px;font-weight:800;line-height:1.1}.xbig small{font-size:13px;color:#CCFBF1}
+@media (max-width:1000px){
+  .xwrap{display:block}
+  .paper{max-width:none;padding-bottom:110px}
+  .ibub{display:flex;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+  .ibub .bub{width:40px;height:40px;font-size:15px}
+  .omr{display:none;position:fixed;inset:0;z-index:95;max-height:none;border:0;padding:0 max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+  .omr.open{display:block}
+  html.omropen,html.omropen body{overflow:hidden}
+  .omrbar{display:flex;position:sticky;top:0;z-index:2;background:#FFFDF6;margin:0 -16px 10px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;border-bottom:1px solid var(--line)}
+  .omr .bub{width:30px;height:30px;font-size:12.5px}
+  .xfab{display:flex}
+  html.omropen .xfab{display:none}
+  .exbar .tl h1{font-size:18px}.exbar .crumb{font-size:12.5px}
+  .exbar{padding:8px 16px;top:0}
+}
+@media (max-width:600px){
+  .xop{grid-template-columns:minmax(0,1fr)}
+  .xcard.full{grid-column:auto}
+  .exbar{flex-wrap:wrap;gap:6px}.xstat{width:100%;justify-content:space-between}
+  .xstat .btn{min-height:40px;padding:6px 14px}
+}
+.bub,.qfab,.xcard{-webkit-tap-highlight-color:transparent}
+@media (max-width:1000px){html.inexam .side{display:none}}
+.rhero>.xbig{flex:0 0 150px;width:150px;height:150px;margin:0 auto}
+.xcard.ppr{background:var(--sf2)}
+.xset{position:sticky;bottom:0;z-index:5;box-shadow:0 -8px 24px -12px rgba(16,24,40,.25)}
+.xcards{align-content:start;align-items:start;grid-auto-rows:auto;flex:none}.xcard{height:auto}.xcards:has(.ppr){grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}

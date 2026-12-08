@@ -35,14 +35,14 @@
   }
 
   /* ---------- বিষয়ের রং ও চিহ্ন ---------- */
-  var MARK = { g_bd: 'বা', g_intl: 'আ', g_geo: 'ভূ', g_bank: '৳', g_sci: 'বি', g_eng: 'En', g_bangla: 'অ', g_math: 'গ', g_ethics: 'নৈ', g_law: 'আই', g_current: 'সা', g_sports: 'খে' };
+  var MARK = { g_past: 'প্র', g_bd: 'বা', g_intl: 'আ', g_geo: 'ভূ', g_bank: '৳', g_sci: 'বি', g_eng: 'En', g_bangla: 'অ', g_math: 'গ', g_ethics: 'নৈ', g_law: 'আই', g_current: 'সা', g_sports: 'খে' };
   function gIdx(gid) { for (var i = 0; i < G.length; i++) if (G[i].id === gid) return i; return 0; }
   function gMark(g) { return MARK[g.id] || String(g.name || '?').slice(0, 1); }
 
   /* ---------- অগ্রগতি (এই ব্রাউজারে) ---------- */
   /* ---------- প্রোফাইল: নাম দিয়ে ঢোকা; অগ্রগতি নাম অনুযায়ী এই ব্রাউজারে + ডেটাবেসে ---------- */
   function hashId(str) { var h = 5381, h2 = 52711; for (var i = 0; i < str.length; i++) { var c = str.charCodeAt(i); h = (h * 33) ^ c; h2 = (h2 * 31) ^ c; } return 'p_' + (h >>> 0).toString(36) + (h2 >>> 0).toString(36); }
-  function blankP() { return { done: {}, seen: {}, res: {}, last: '', upd: 0 }; }
+  function blankP() { return { done: {}, seen: {}, res: {}, last: '', upd: 0, exams: [] }; }
   var ME = U.store.get('bcsn-profile', null), P = blankP(), pdb = null, saveT = null;
   function loadLocal() {
     P = blankP(); if (!ME) return;
@@ -58,6 +58,7 @@
     var ch = false, k;
     ['done', 'seen'].forEach(function (f) { for (k in (r[f] || {})) if (!P[f][k]) { P[f][k] = 1; ch = true; } });
     for (k in (r.res || {})) { var a = P.res[k], b = r.res[k]; if (!a || (b.at || 0) > (a.at || 0)) { P.res[k] = b; ch = true; } }
+    if (r.exams && r.exams.length) { var seenAt = {}; (P.exams || []).forEach(function (e) { seenAt[e.at] = 1; }); r.exams.forEach(function (e) { if (!seenAt[e.at]) { (P.exams = P.exams || []).push(e); ch = true; } }); P.exams.sort(function (a, b) { return b.at - a.at; }); }
     if ((r.upd || 0) > (P.upd || 0) && r.last && r.last !== P.last) { P.last = r.last; ch = true; }
     return ch;
   }
@@ -67,7 +68,7 @@
     if (!pdb) return;
     clearTimeout(saveT);
     saveT = setTimeout(function () {
-      try { pdb.doc('profiles/' + ME.id).set({ name: ME.name, done: P.done, seen: P.seen, res: P.res, last: P.last, upd: P.upd }).catch(function () {}); } catch (e) {}
+      try { pdb.doc('profiles/' + ME.id).set({ name: ME.name, done: P.done, seen: P.seen, res: P.res, last: P.last, upd: P.upd, exams: P.exams || [] }).catch(function () {}); } catch (e) {}
     }, 1500);
   }
   function loadRemote() {
@@ -354,12 +355,260 @@
     $('main').innerHTML = h;
   }
 
+  /* ---------- মডেল টেস্ট (OMR) ---------- */
+  var ENG_GR = ['t_eparts', 't_earticle', 't_etense', 't_esva', 't_evoice', 't_enarr', 't_eprep', 't_eclause', 't_etrans', 't_ecorr', 't_evocab', 't_eidiom'];
+  var MATH = ['t_marith', 't_malg', 't_mgeo', 't_mapt'];
+  /* প্রতিটি অংশ: [নাম, টপিকগুলো, প্রশ্নসংখ্যা (পূর্ণাঙ্গ পরীক্ষায়)] */
+  var BCS200 = [
+    ['বাংলা ভাষা', ['t_bbyakaran', 't_bbanan', 't_bshobdo'], 15], ['বাংলা সাহিত্য', ['t_bsah1', 't_bsah2'], 20],
+    ['English Language', ENG_GR, 20], ['English Literature', ['t_elit'], 15],
+    ['বাংলাদেশ বিষয়াবলি', ['t_bd_anc', 't_bd_brit', 't_bd_pak', 't_mukti', 't_bd_post', 't_sangbidhan', 't_bd_admin', 't_bdgeo', 't_bdeco', 't_bdhist', 't_bd_misc', 't_curnat'], 30],
+    ['আন্তর্জাতিক বিষয়াবলি', ['t_asean', 't_saarc', 't_un', 't_eu', 't_nato', 't_oic', 't_wto', 't_imfwb', 't_brics', 't_blocs', 't_unorg', 't_intl_org', 't_world_hist', 't_countries', 't_curint'], 20],
+    ['ভূগোল ও দুর্যোগ', ['t_geo_phys', 't_geo_world', 't_env', 't_disaster'], 10],
+    ['সাধারণ বিজ্ঞান', ['t_gensci', 't_energy'], 15], ['কম্পিউটার ও ICT', ['t_ict'], 15],
+    ['গাণিতিক যুক্তি', MATH, 15], ['মানসিক দক্ষতা', ['t_mmental'], 15],
+    ['নৈতিকতা ও সুশাসন', ['t_eth_val', 't_eth_gov'], 10]
+  ];
+  var PRESETS = [
+    { id: 'bcs200', name: 'পূর্ণাঙ্গ বিসিএস প্রিলি', sub: '২০০ প্রশ্ন · ১২০ মিনিট · বিসিএস সিলেবাসের নম্বর-বণ্টন', parts: BCS200, scale: 1, full: true },
+    { id: 'bcs100', name: 'হাফ মডেল টেস্ট', sub: '১০০ প্রশ্ন · ৬০ মিনিট · একই বণ্টনের অর্ধেক', parts: BCS200, scale: 0.5, full: true },
+    { id: 'bsah', name: 'বাংলা সাহিত্য', tids: ['t_bsah1', 't_bsah2'] },
+    { id: 'bbyak', name: 'বাংলা ব্যাকরণ', tids: ['t_bbyakaran', 't_bbanan', 't_bshobdo'] },
+    { id: 'elit', name: 'English Literature', tids: ['t_elit'] },
+    { id: 'egram', name: 'English Grammar & Vocabulary', tids: ENG_GR },
+    { id: 'pastmix', name: 'বিগত বিসিএসের আসল প্রশ্ন (মিশ্র)', tids: ['t_past_bcs'], past: true },
+    { id: 'bd', name: 'বাংলাদেশ বিষয়াবলি', g: 'g_bd' }, { id: 'intl', name: 'আন্তর্জাতিক বিষয়াবলি', g: 'g_intl' },
+    { id: 'geo', name: 'ভূগোল, পরিবেশ ও দুর্যোগ', g: 'g_geo' }, { id: 'sci', name: 'সাধারণ বিজ্ঞান', tids: ['t_gensci', 't_energy'] },
+    { id: 'ict', name: 'কম্পিউটার ও ICT', tids: ['t_ict'] }, { id: 'math', name: 'গাণিতিক যুক্তি', tids: MATH },
+    { id: 'mental', name: 'মানসিক দক্ষতা', tids: ['t_mmental'] }, { id: 'eth', name: 'নৈতিকতা ও সুশাসন', g: 'g_ethics' },
+    { id: 'law', name: 'আইন', g: 'g_law' }, { id: 'bank', name: 'ব্যাংকিং ও অর্থনীতি', g: 'g_bank' },
+    { id: 'cur', name: 'সাম্প্রতিক ঘটনাবলি', g: 'g_current' }, { id: 'sport', name: 'খেলাধুলা ও পুরস্কার', g: 'g_sports' }
+  ];
+  /* প্রতিটি বিগত প্রশ্নপত্র = একটি পূর্ণ পরীক্ষা, প্রশ্নপত্রের ক্রমে */
+  subsOf('t_past_bcs').forEach(function (s) { PRESETS.push({ id: 'pp_' + s.id, name: s.name, sids: [s.id], tids: ['t_past_bcs'], paper: true, n: s.nq || 0 }); });
+  function presetTids(p) {
+    if (p.parts) { var a = []; p.parts.forEach(function (x) { a = a.concat(x[1]); }); return a; }
+    if (p.g) return topicsOf(p.g).map(function (t) { return t.id; });
+    return p.tids.filter(function (t) { return topicOf[t]; });
+  }
+  function poolCount(tids) { var n = 0; tids.forEach(function (t) { subsOf(t).forEach(function (s) { n += s.nq || 0; }); }); return n; }
+  var EX = U.store.get('bcsn-exam', null), EXR = null, exTimer = null;
+  var XS = { pick: 'bcs200', n: 50, neg: true, strict: true, omr: false, rf: 'w' };
+  function exSave() { U.store.set('bcsn-exam', EX); }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function mcqsOf(tids) {
+    var out = [];
+    tids.forEach(function (tid) { subsOf(tid).forEach(function (s) {
+      var b = BODY[s.id]; if (!b) return;
+      (b.questions || []).forEach(function (o) { if (o.opts && o.opts.length >= 2 && o.opts.indexOf(o.a) > -1) out.push({ o: o, sid: s.id }); });
+    }); });
+    return out;
+  }
+  function startExam() {
+    var p = PRESETS.filter(function (x) { return x.id === XS.pick; })[0]; if (!p) return;
+    var tids = presetTids(p);
+    $('main').innerHTML = '<div class="state"><span class="sp"></span><h3>প্রশ্নপত্র তৈরি হচ্ছে…</h3><p>প্রশ্নব্যাংক থেকে এলোমেলোভাবে প্রশ্ন বাছাই করা হচ্ছে।</p></div>';
+    Promise.all(tids.map(function (t) { return loadTopic(t).catch(function () {}); })).then(function () {
+      var qs = [], secs = [];
+      if (p.sids) {
+        p.sids.forEach(function (sid) { ((BODY[sid] || {}).questions || []).forEach(function (o) { if (o.opts && o.opts.indexOf(o.a) > -1) qs.push({ o: o, sid: sid, part: (byId[sid] || {}).name || '' }); }); });
+      } else if (p.parts) {
+        p.parts.forEach(function (x) {
+          var k = Math.round(x[2] * p.scale), pool = shuffle(mcqsOf(x[1])).slice(0, k);
+          pool.forEach(function (q) { q.part = x[0]; qs.push(q); });
+          secs.push([x[0], pool.length]);
+        });
+      } else {
+        qs = shuffle(mcqsOf(tids)).slice(0, XS.n);
+        qs.forEach(function (q) { q.part = p.past ? 'বিগত বিসিএসের প্রশ্ন' : topicOf[byId[q.sid].topicId].name; });
+      }
+      if (!qs.length) { $('main').innerHTML = '<div class="state"><h3>প্রশ্ন পাওয়া যায়নি</h3><p>ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p><a class="btn" href="#exam">ফিরে যান</a></div>'; return; }
+      EX = { title: p.name, full: !!(p.full || p.paper), qs: qs.map(function (q) { return { q: q.o.q, opts: q.o.opts, a: q.o.a, ex: q.o.ex || '', note: q.o.note || '', tag: q.o.tag || '', src: q.o.src || '', sid: q.sid, part: q.part }; }),
+        secs: secs, ans: {}, start: Date.now(), dur: Math.round(qs.length * 36), neg: XS.neg, strict: XS.strict };
+      exSave(); XS.omr = false; renderExam(); window.scrollTo(0, 0); topMain();
+    });
+  }
+  function exLeft() { return EX ? Math.max(0, Math.round(EX.dur - (Date.now() - EX.start) / 1000)) : 0; }
+  function clock(s) { var m = Math.floor(s / 60); return bn(m) + ':' + bn(String(s % 60).padStart(2, '0')); }
+  function tick() {
+    clearInterval(exTimer); exTimer = null;
+    if (!EX || S.view !== 'exam') return;
+    exTimer = setInterval(function () {
+      if (!EX || S.view !== 'exam') { clearInterval(exTimer); return; }
+      var l = exLeft(), el = $('extime'); if (el) { el.textContent = clock(l); el.parentNode.classList.toggle('low', l <= 300); }
+      if (l <= 0) { clearInterval(exTimer); submitExam(true); }
+    }, 1000);
+  }
+  function bubbles(n, cls) {
+    var q = EX.qs[n], a = EX.ans[n];
+    return '<div class="' + cls + '" role="group" aria-label="প্রশ্ন ' + bn(n + 1) + '-এর উত্তর">' + q.opts.map(function (op, k) {
+      return '<button type="button" class="bub' + (a === k ? ' on' : '') + '" data-bq="' + n + '" data-bo="' + k + '" aria-pressed="' + (a === k) + '" aria-label="' + (R.LET[k] || '') + '">' + (R.LET[k] || '') + '</button>';
+    }).join('') + '</div>';
+  }
+  function omrSheet() {
+    var cols = [], per = 25;
+    for (var c = 0; c < EX.qs.length; c += per) {
+      var rows = '';
+      for (var n = c; n < Math.min(c + per, EX.qs.length); n++) rows += '<div class="orow' + (EX.ans[n] !== undefined ? ' done' : '') + '"><a href="#exam" data-jq="' + n + '" class="onum">' + bn(n + 1) + '</a>' + bubbles(n, 'obub') + '</div>';
+      cols.push('<div class="ocol">' + rows + '</div>');
+    }
+    return '<div class="omrh"><b>OMR উত্তরপত্র</b><small>' + esc(ME ? ME.name : '') + ' · ' + esc(EX.title) + '</small></div><div class="ogrid">' + cols.join('') + '</div>'
+      + '<p class="ohint">' + (EX.strict ? 'আসল OMR-এর মতো — একবার বৃত্ত ভরাট করলে আর বদলানো যাবে না।' : 'উত্তর বদলাতে অন্য বৃত্তে চাপুন; একই বৃত্তে আবার চাপলে মুছে যাবে।') + '</p>';
+  }
+  function answered() { var n = 0; for (var k in EX.ans) n++; return n; }
+  function renderExam() {
+    if (!EX) return renderExamSetup();
+    if (exLeft() <= 0) return submitExam(true);
+    var last = '';
+    var paper = EX.qs.map(function (q, n) {
+      var head = q.part !== last ? '<h3 class="xsec">' + esc(q.part) + '</h3>' : ''; last = q.part;
+      return head + '<article class="xq" id="xq' + n + '"><p class="xqt"><b>' + bn(n + 1) + '.</b> ' + U.inl(q.q) + '</p><ol class="xop">'
+        + q.opts.map(function (op, k) { return '<li><span>(' + (R.LET[k] || '') + ')</span> ' + U.inl(op) + '</li>'; }).join('') + '</ol>' + bubbles(n, 'ibub') + '</article>';
+    }).join('');
+    $('main').innerHTML = '<header class="top exbar"><div class="tl"><p class="crumb"><a href="#home">হোম</a> › মডেল টেস্ট</p><h1>' + esc(EX.title) + '</h1></div>'
+      + '<div class="tr xstat"><span class="xclock"><small>সময় বাকি</small><b id="extime">' + clock(exLeft()) + '</b></span><span class="xcnt"><small>উত্তর</small><b id="excnt">' + bn(answered()) + '/' + bn(EX.qs.length) + '</b></span>'
+      + '<button type="button" class="btn pri" data-xact="submit">জমা দিন</button></div></header>'
+      + '<div class="xinfo">মোট ' + bn(EX.qs.length) + ' প্রশ্ন · প্রতিটি ১ নম্বর' + (EX.neg ? ' · ভুল উত্তরে −০.৫' : ' · নেগেটিভ মার্ক নেই') + ' · সময় ' + bn(Math.round(EX.dur / 60)) + ' মিনিট</div>'
+      + '<div class="xwrap"><section class="paper">' + paper + '<div class="xend"><button type="button" class="btn pri" data-xact="submit">উত্তরপত্র জমা দিন</button></div></section>'
+      + '<aside class="omr' + (XS.omr ? ' open' : '') + '" id="omr"><div class="omrbar"><button type="button" class="qclose" data-xact="omr-close">← প্রশ্নপত্রে ফিরুন</button></div>' + omrSheet() + '</aside></div>'
+      + '<button type="button" class="qfab xfab" data-xact="omr-open"><span>OMR শিট</span><b id="exfab">' + bn(answered()) + '/' + bn(EX.qs.length) + '</b></button>'
+      + '<div class="xconfirm" id="xconfirm" hidden></div>';
+    document.documentElement.classList.toggle('omropen', XS.omr);
+    document.documentElement.classList.add('inexam');
+    tick();
+  }
+  function fill(n, k) {
+    if (!EX) return;
+    var cur = EX.ans[n];
+    if (cur !== undefined && EX.strict) { U.toast('এই প্রশ্নের বৃত্ত আগেই ভরাট করা হয়েছে'); return; }
+    if (cur === k) delete EX.ans[n]; else EX.ans[n] = k;
+    exSave();
+    [].forEach.call(document.querySelectorAll('[data-bq="' + n + '"]'), function (b) {
+      var on = EX.ans[n] === +b.getAttribute('data-bo'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    });
+    var row = document.querySelector('.orow [data-jq="' + n + '"]'); if (row) row.parentNode.classList.toggle('done', EX.ans[n] !== undefined);
+    var t = bn(answered()) + '/' + bn(EX.qs.length); if ($('excnt')) $('excnt').textContent = t; if ($('exfab')) $('exfab').textContent = t;
+  }
+  function askSubmit() {
+    var box = $('xconfirm'), left = EX.qs.length - answered();
+    box.innerHTML = '<div class="xcbox" role="dialog" aria-modal="true"><h3>উত্তরপত্র জমা দেবেন?</h3><p>' + bn(answered()) + 'টি প্রশ্নের উত্তর দিয়েছেন' + (left ? ', ' + bn(left) + 'টি ফাঁকা।' : '।') + ' জমা দেওয়ার পর আর বদলানো যাবে না।</p>'
+      + '<div class="xcb"><button type="button" class="btn" data-xact="cancel">আরও দেখি</button><button type="button" class="btn pri" data-xact="final">জমা দিন</button></div></div>';
+    box.hidden = false;
+  }
+  function submitExam(auto) {
+    if (!EX) return;
+    clearInterval(exTimer);
+    var ok = 0, wrong = 0, by = {};
+    EX.qs.forEach(function (q, n) {
+      var p = EX.ans[n], b = by[q.part] || (by[q.part] = { ok: 0, wrong: 0, n: 0 }); b.n++;
+      if (p === undefined) return;
+      if (q.opts[p] === q.a) { ok++; b.ok++; } else { wrong++; b.wrong++; }
+    });
+    var secs = Math.min(EX.dur, Math.round((Date.now() - EX.start) / 1000));
+    EXR = { title: EX.title, qs: EX.qs, ans: EX.ans, neg: EX.neg, ok: ok, wrong: wrong, n: EX.qs.length, by: by, secs: secs, at: Date.now(),
+      marks: ok - (EX.neg ? wrong * 0.5 : 0), auto: !!auto };
+    U.store.set('bcsn-exam-last', EXR);
+    (P.exams = P.exams || []).unshift({ title: EXR.title, n: EXR.n, ok: ok, wrong: wrong, marks: EXR.marks, secs: secs, at: EXR.at });
+    P.exams = P.exams.slice(0, 30); save();
+    EX = null; exSave(); XS.omr = false; document.documentElement.classList.remove('omropen', 'inexam');
+    if (auto) U.toast('সময় শেষ — উত্তরপত্র জমা হয়েছে');
+    if (location.hash === '#exam-result') route(); else location.hash = 'exam-result';
+  }
+  function renderExamResult() {
+    var r = EXR || (EXR = U.store.get('bcsn-exam-last', null));
+    if (!r) { location.hash = 'exam'; return; }
+    var acc = r.ok + r.wrong ? Math.round(r.ok / (r.ok + r.wrong) * 100) : 0, skip = r.n - r.ok - r.wrong;
+    var parts = Object.keys(r.by).map(function (k) {
+      var b = r.by[k], m = b.ok - (r.neg ? b.wrong * 0.5 : 0), p = b.n ? Math.round(Math.max(0, m) / b.n * 100) : 0, c = p >= 70 ? 'g' : p >= 45 ? 'a' : 'r';
+      return '<div class="hrow"><span class="hn"><b>' + esc(k) + '</b><small>' + bn(b.ok) + ' সঠিক · ' + bn(b.wrong) + ' ভুল · ' + bn(b.n - b.ok - b.wrong) + ' ফাঁকা</small></span><span class="hb"><i class="' + c + '" style="width:' + p + '%"></i></span><span class="hp ' + c + '">' + bn(m) + '</span><span class="hc">/' + bn(b.n) + '</span></div>';
+    }).join('');
+    var sheet = r.qs.map(function (q, n) {
+      var p = r.ans[n], ai = q.opts.indexOf(q.a);
+      return '<div class="orow"><span class="onum">' + bn(n + 1) + '</span><div class="obub">' + q.opts.map(function (op, k) {
+        var c = k === ai ? (p === k ? ' on ok' : ' key') : (p === k ? ' on bad' : '');
+        return '<span class="bub' + c + '">' + (R.LET[k] || '') + '</span>';
+      }).join('') + '</div></div>';
+    });
+    var cols = []; for (var i = 0; i < sheet.length; i += 25) cols.push('<div class="ocol">' + sheet.slice(i, i + 25).join('') + '</div>');
+    var RF = [['ভুল', 'w'], ['ফাঁকা', 's'], ['সব', 'a']];
+    var list = r.qs.map(function (q, n) { return { q: q, n: n, p: r.ans[n] }; }).filter(function (x) {
+      var st = x.p === undefined ? 's' : x.q.opts[x.p] === x.q.a ? 'r' : 'w';
+      return XS.rf === 'a' || XS.rf === st;
+    });
+    var msg = r.marks >= r.n * 0.6 ? 'চমৎকার! কাট-মার্কের ওপরে আছেন।' : r.marks >= r.n * 0.45 ? 'ভালো — আরেকটু হলেই নিরাপদ।' : 'দুর্বল অংশগুলোর নোট আবার পড়ে নিন।';
+    $('main').innerHTML = '<header class="top"><div class="tl"><p class="crumb"><a href="#exam">← মডেল টেস্ট</a></p><h1>ফলাফল · ' + esc(r.title) + '</h1></div></header><div class="res">'
+      + '<section class="rhero"><div class="xbig"><b>' + bn(r.marks) + '</b><small>' + bn(r.n) + ' নম্বরের মধ্যে</small></div><div><p class="rk">' + (r.auto ? 'সময় শেষে স্বয়ংক্রিয়ভাবে জমা' : 'উত্তরপত্র জমা হয়েছে') + '</p><h2>' + msg + '</h2><div class="pills">'
+      + '<span>✓ ' + bn(r.ok) + ' সঠিক</span><span>✕ ' + bn(r.wrong) + ' ভুল' + (r.neg ? ' (−' + bn(r.wrong * 0.5) + ')' : '') + '</span><span>○ ' + bn(skip) + ' ফাঁকা</span><span>সময় ' + clock(r.secs) + '</span></div></div></section>'
+      + '<div class="kpis"><div class="kpi"><small>নির্ভুলতা</small><b>' + bn(acc) + '%</b><span>যতগুলোর উত্তর দিয়েছেন</span></div><div class="kpi"><small>প্রতি প্রশ্নে গড়</small><b>' + bn(r.ok + r.wrong ? Math.round(r.secs / (r.ok + r.wrong)) : 0) + ' সে.</b><span>বিসিএসে লক্ষ্য ৩৬ সে.</span></div></div>'
+      + '<section class="card"><div class="ch"><h2>অংশভিত্তিক নম্বর</h2></div><div class="hist">' + parts + '</div></section>'
+      + '<section class="card"><div class="ch"><h2>আপনার OMR — সঠিক উত্তরসহ</h2></div><p class="ohint">সবুজ ভরাট = সঠিক · লাল ভরাট = ভুল · সবুজ রিং = সঠিক উত্তর (যেটা দাগাননি)</p><div class="ogrid res-o">' + cols.join('') + '</div></section>'
+      + '<div class="ra"><a class="btn pri" href="#exam" data-xact="again">নতুন মডেল টেস্ট</a></div>'
+      + '<div class="ch"><h2 class="h2">প্রশ্ন ও ব্যাখ্যা</h2><div class="seg" role="group" aria-label="ফিল্টার">' + RF.map(function (f) { return '<button type="button" data-rf="' + f[1] + '" aria-pressed="' + (XS.rf === f[1]) + '">' + f[0] + '</button>'; }).join('') + '</div></div>'
+      + '<div class="wq">' + (list.map(function (x) { return R.q(x.q, x.n, x.p === undefined ? 'read' : 'prac', x.p); }).join('') || '<p class="muted">এই তালিকায় কোনো প্রশ্ন নেই।</p>') + '</div></div>';
+  }
+  function renderExamSetup() {
+    var card = function (p) {
+      var tids = presetTids(p), n = poolCount(tids), on = XS.pick === p.id;
+      var sub = p.sub ? esc(p.sub) : p.paper ? bn(p.n) + ' প্রশ্ন · ' + bn(Math.round(p.n * 0.6)) + ' মিনিট · আসল প্রশ্নপত্র' : 'প্রশ্নব্যাংকে ' + bn(n.toLocaleString('en-IN')) + 'টি প্রশ্ন';
+      return '<button type="button" class="xcard' + (p.full ? ' full' : '') + (p.paper ? ' ppr' : '') + (on ? ' on' : '') + '" data-xpick="' + p.id + '" aria-pressed="' + on + '"><b>' + esc(p.name) + '</b><small>' + sub + '</small></button>';
+    };
+    var cards = PRESETS.filter(function (p) { return !p.paper; }).map(card).join('');
+    var papers = PRESETS.filter(function (p) { return p.paper; }).map(card).join('');
+    var p = PRESETS.filter(function (x) { return x.id === XS.pick; })[0] || PRESETS[0];
+    var hist = (P.exams || []).slice(0, 8).map(function (e) {
+      var pc = Math.round(Math.max(0, e.marks) / e.n * 100), c = pc >= 60 ? 'g' : pc >= 45 ? 'a' : 'r', d = new Date(e.at);
+      return '<div class="hrow"><span class="hn"><b>' + esc(e.title) + '</b><small>' + bn(d.getDate()) + '/' + bn(d.getMonth() + 1) + ' · ' + bn(e.ok) + ' সঠিক · ' + bn(e.wrong) + ' ভুল</small></span><span class="hb"><i class="' + c + '" style="width:' + pc + '%"></i></span><span class="hp ' + c + '">' + bn(e.marks) + '</span><span class="hc">/' + bn(e.n) + '</span></div>';
+    }).join('');
+    $('main').innerHTML = '<header class="top"><div class="tl"><p class="crumb"><a href="#home">হোম</a> › মডেল টেস্ট</p><h1>মডেল টেস্ট</h1></div></header><div class="res">'
+      + (EX ? '<a class="cont pcont" href="#exam" data-xact="resume"><span><small>চলমান পরীক্ষা · ' + clock(exLeft()) + ' বাকি</small><b>' + esc(EX.title) + '</b></span><span class="go">চালিয়ে যান →</span></a>' : '')
+      + '<p class="muted">বিষয় বেছে নিন — প্রতিবার প্রশ্নব্যাংক থেকে নতুন করে এলোমেলো প্রশ্নপত্র তৈরি হবে। উত্তর দেবেন OMR শিটের বৃত্ত ভরাট করে, ঠিক বিসিএস পরীক্ষার মতো।</p>'
+      + '<div class="xcards">' + cards + '</div>'
+      + (papers ? '<h2 class="h2">বিগত বিসিএস প্রশ্নপত্র — আসল প্রশ্নে পূর্ণ পরীক্ষা</h2><div class="xcards">' + papers + '</div>' : '')
+      + '<section class="card xset"><div class="xrow">' + (p.full || p.paper ? '<span class="muted">' + (p.paper ? 'পুরো প্রশ্নপত্র, প্রশ্নপত্রের ক্রমে · সময় প্রতি প্রশ্নে ৩৬ সেকেন্ড' : 'প্রশ্নসংখ্যা ও সময় বিসিএসের নিয়মে নির্দিষ্ট।') + '</span>' : '<span class="xl">প্রশ্নসংখ্যা</span><div class="seg" role="group" aria-label="প্রশ্নসংখ্যা">' + [25, 50, 100].map(function (n) { return '<button type="button" data-xn="' + n + '" aria-pressed="' + (XS.n === n) + '">' + bn(n) + '</button>'; }).join('') + '</div><span class="muted">সময় ' + bn(Math.round(XS.n * 0.6)) + ' মিনিট</span>') + '</div>'
+      + '<label class="xchk"><input type="checkbox" data-xopt="neg"' + (XS.neg ? ' checked' : '') + '> ভুল উত্তরে ০.৫ নম্বর কাটা যাবে</label>'
+      + '<label class="xchk"><input type="checkbox" data-xopt="strict"' + (XS.strict ? ' checked' : '') + '> আসল OMR-এর মতো — একবার ভরাট করলে উত্তর বদলানো যাবে না</label>'
+      + '<button type="button" class="btn pri xgo" data-xact="start">' + (EX ? 'নতুন পরীক্ষা শুরু করুন (চলমানটি বাতিল হবে)' : 'পরীক্ষা শুরু করুন →') + '</button></section>'
+      + (hist ? '<section class="card"><div class="ch"><h2>আগের মডেল টেস্ট</h2></div><div class="hist">' + hist + '</div></section>' : '')
+      + '</div>';
+  }
+  function onExamClick(e) {
+    var t;
+    if ((t = e.target.closest('[data-bq]'))) { fill(+t.getAttribute('data-bq'), +t.getAttribute('data-bo')); return true; }
+    if ((t = e.target.closest('[data-jq]'))) {
+      e.preventDefault(); var n = t.getAttribute('data-jq');
+      XS.omr = false; var o = $('omr'); if (o) o.classList.remove('open'); document.documentElement.classList.remove('omropen');
+      var q = $('xq' + n); if (q) q.scrollIntoView({ block: 'center' }); return true;
+    }
+    if ((t = e.target.closest('[data-xpick]'))) { XS.pick = t.getAttribute('data-xpick'); renderExamSetup(); return true; }
+    if ((t = e.target.closest('[data-xn]'))) { XS.n = +t.getAttribute('data-xn'); renderExamSetup(); return true; }
+    if ((t = e.target.closest('[data-rf]'))) { XS.rf = t.getAttribute('data-rf'); renderExamResult(); return true; }
+    if ((t = e.target.closest('[data-xact]'))) {
+      var a = t.getAttribute('data-xact');
+      if (a === 'start') { e.preventDefault(); startExam(); }
+      else if (a === 'resume') { e.preventDefault(); renderExam(); window.scrollTo(0, 0); }
+      else if (a === 'again') { e.preventDefault(); if (location.hash === '#exam') renderExamSetup(); else location.hash = 'exam'; }
+      else if (a === 'submit') askSubmit();
+      else if (a === 'cancel') $('xconfirm').hidden = true;
+      else if (a === 'final') submitExam(false);
+      else if (a === 'omr-open' || a === 'omr-close') { XS.omr = a === 'omr-open'; var o2 = $('omr'); if (o2) { o2.classList.toggle('open', XS.omr); if (XS.omr) o2.scrollTop = 0; } document.documentElement.classList.toggle('omropen', XS.omr); }
+      return true;
+    }
+    return false;
+  }
+  function onExamChange(e) {
+    var t = e.target.closest('[data-xopt]'); if (!t) return;
+    XS[t.getAttribute('data-xopt')] = t.checked;
+  }
+
   /* ---------- রুট ---------- */
   function route() {
     var h = (location.hash || '').replace(/^#/, '');
     if (!ME) { S.view = 'login'; renderTree(); renderMe(); renderLogin(); return; }
     if (S.qopen && !hashMap[h]) qsheet(false);
+    if (h !== 'exam') document.documentElement.classList.remove('omropen', 'inexam');
     if (h === 'profile') { S.view = 'profile'; }
+    else if (h === 'exam') { S.view = 'exam'; }
+    else if (h === 'exam-result') { S.view = 'examres'; }
     else if (h === 'result' && S.sel && byId[S.sel]) { S.view = 'result'; }
     else if (h === 'results') { S.view = 'results'; }
     else if (hashMap[h]) {
@@ -369,9 +618,9 @@
       var t = topicOf[byId[sid].topicId]; if (t) S.open[t.groupId] = true;
     } else { S.view = 'home'; }
     renderTree(); renderMe();
-    if (S.view === 'home') renderHome(); else if (S.view === 'profile') renderProfile(); else if (S.view === 'results') renderResults(); else if (S.view === 'result') renderResult(); else renderStudy();
+    if (S.view === 'home') renderHome(); else if (S.view === 'exam') { if (EX) renderExam(); else renderExamSetup(); } else if (S.view === 'examres') renderExamResult(); else if (S.view === 'profile') renderProfile(); else if (S.view === 'results') renderResults(); else if (S.view === 'result') renderResult(); else renderStudy();
     [].forEach.call(document.querySelectorAll('#mnav a'), function (a) { var on = a.getAttribute('data-v') === S.view; if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    window.scrollTo(0, 0); if (S.view === 'study') topMain();
+    window.scrollTo(0, 0); if (S.view === 'study' || S.view === 'exam' || S.view === 'examres') topMain();
     var cur = window.innerWidth > 1000 && document.querySelector('.sub.cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
   }
 
@@ -381,7 +630,9 @@
   $('tree').addEventListener('click', function (e) { var b = e.target.closest('[data-g]'); if (!b) return; var id = b.getAttribute('data-g'); S.open[id] = !S.open[id]; renderTree(); });
   document.addEventListener('submit', function (e) { if (e.target.id !== 'pform') return; e.preventDefault(); enter($('pname').value); });
   document.addEventListener('click', function (e) { var kn = e.target.closest('[data-known]'); if (kn) enter(kn.getAttribute('data-known')); });
+  $('main').addEventListener('change', onExamChange);
   $('main').addEventListener('click', function (e) {
+    if ((S.view === 'exam' || S.view === 'examres') && onExamClick(e)) return;
     var qsb = e.target.closest('[data-qsheet]'); if (qsb) { qsheet(qsb.getAttribute('data-qsheet') === 'open'); return; }
     var pa = e.target.closest('[data-pact]'); if (pa) { ME = null; U.store.set('bcsn-profile', null); P = blankP(); route(); return; }
     var gc = e.target.closest('[data-gopen]'); if (gc) S.open[gc.getAttribute('data-gopen')] = true;

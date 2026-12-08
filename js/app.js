@@ -575,6 +575,9 @@
       exSave(); XS.omr = false; renderExam(); window.scrollTo(0, 0); topMain();
     });
   }
+  function bubHtml() { var n = EX.qs.length, c = Math.min(20, n), f = Math.floor(answered() / n * c), h = ''; for (var i = 0; i < c; i++) h += '<u' + (i < f ? ' class="f"' : '') + '></u>'; return h; }
+  function cntHtml() { return '<span class="xn">' + bn(answered()) + '</span><span class="xd">/' + bn(EX.qs.length) + '</span>'; }
+  function pctTxt() { return bn(Math.round(answered() / EX.qs.length * 100)) + '% সম্পন্ন'; }
   function exLeft() { return EX ? Math.max(0, Math.round(EX.dur - (Date.now() - EX.start) / 1000)) : 0; }
   function clock(s) { var m = Math.floor(s / 60); return bn(m) + ':' + bn(String(s % 60).padStart(2, '0')); }
   function tick() {
@@ -582,8 +585,8 @@
     if (!EX || S.view !== 'exam') return;
     exTimer = setInterval(function () {
       if (!EX || S.view !== 'exam') { clearInterval(exTimer); return; }
-      var l = exLeft(), el = $('extime'); if (el) { el.textContent = clock(l); var rg = $('exring'); if (rg) { rg.classList.toggle('low', l <= 300); var a = $('exarc'); if (a) a.setAttribute('stroke-dashoffset', ((1 - l / EX.dur) * 2 * Math.PI * 26).toFixed(1)); } var e2 = $('extime2'); if (e2) e2.textContent = clock(l); }
-      if (l <= 0) { clearInterval(exTimer); submitExam(true); }
+      var l = exLeft(), el = $('extime'); if (el) { el.textContent = clock(l); var rg = $('exring'); if (rg) { rg.classList.toggle('low', l <= 300); var a = $('exarc'); if (a) a.setAttribute('stroke-dashoffset', ((1 - l / EX.dur) * 2 * Math.PI * 22).toFixed(1)); var tp = $('extip'); if (tp) tp.setAttribute('transform', 'rotate(' + (l / EX.dur * 360).toFixed(1) + ' 32 32)'); } var e2 = $('extime2'); if (e2) e2.textContent = clock(l); }
+      if (l <= 0) { clearInterval(exTimer); savingThenSubmit(true); }
     }, 1000);
   }
   function bubbles(n, cls) {
@@ -612,13 +615,13 @@
       return head + '<article class="xq" id="xq' + n + '"><p class="xqt"><b>' + bn(n + 1) + '.</b> ' + U.inl(q.q) + '</p><ol class="xop">'
         + q.opts.map(function (op, k) { return '<li><span>(' + (R.LET[k] || '') + ')</span> ' + U.inl(op) + '</li>'; }).join('') + '</ol>' + bubbles(n, 'ibub') + '</article>';
     }).join('');
-    var RC = 2 * Math.PI * 26;
+    var RC = 2 * Math.PI * 22;
     $('main').innerHTML = '<header class="exbar2" id="exbar"><div class="xb-top"><a class="xb-x" href="#home" aria-label="পরীক্ষা থেকে বের হন (পরীক্ষা চলতে থাকবে)">✕</a>'
       + '<div class="xb-t"><small><span class="live" aria-hidden="true"><i></i></span>LIVE · মডেল টেস্ট চলছে</small><b>' + esc(EX.title) + '</b></div>'
-      + '<button type="button" class="xb-submit" data-xact="submit"><span>জমা দিন</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></button></div>'
-      + '<div class="xb-row"><div class="xb-ring" id="exring" role="timer" aria-label="সময় বাকি"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="xr-t"/><circle cx="32" cy="32" r="26" class="xr-v" id="exarc" stroke-dasharray="' + RC.toFixed(1) + '" stroke-dashoffset="0" transform="rotate(-90 32 32)"/></svg><b id="extime">' + clock(exLeft()) + '</b></div>'
-      + '<div class="xb-prog"><div class="xb-pl"><span>উত্তর দিয়েছেন</span><b id="excnt">' + bn(answered()) + '/' + bn(EX.qs.length) + '</b></div><div class="xb-bar"><i id="exprog" style="width:' + (answered() / EX.qs.length * 100) + '%"></i></div>'
-      + '<div class="xb-pl xb-sub"><span>সময় বাকি</span><b id="extime2">' + clock(exLeft()) + '</b></div></div></div></header>'
+      + '<button type="button" class="xb-submit" data-xact="submit"><span>জমা দিন</span></button></div>'
+      + '<div class="xb-row x6"><div class="x6-tm" id="exring" role="timer" aria-label="সময় বাকি"><b id="extime">' + clock(exLeft()) + '</b></div>'
+      + '<div class="x6-om"><div class="x6-l"><span>উত্তর দিয়েছেন</span><b id="excnt">' + bn(answered()) + '/' + bn(EX.qs.length) + '</b></div>'
+      + '<div class="x6-bb" id="exbb" aria-hidden="true">' + bubHtml() + '</div></div></div></header>'
       + '<div class="xinfo">মোট ' + bn(EX.qs.length) + ' প্রশ্ন · প্রতিটি ১ নম্বর' + (EX.neg ? ' · ভুল উত্তরে −০.৫' : ' · নেগেটিভ মার্ক নেই') + ' · সময় ' + bn(Math.round(EX.dur / 60)) + ' মিনিট</div>'
       + '<div class="xwrap"><section class="paper">' + paper + '<div class="xend"><button type="button" class="btn pri" data-xact="submit">উত্তরপত্র জমা দিন</button></div></section>'
       + '<aside class="omr' + (XS.omr ? ' open' : '') + '" id="omr"><div class="omrbar"><button type="button" class="qclose" data-xact="omr-close">← প্রশ্নপত্রে ফিরুন</button></div>' + omrSheet() + '</aside></div>'
@@ -626,7 +629,7 @@
       + '<div class="xconfirm" id="xconfirm" hidden></div>';
     document.documentElement.classList.toggle('omropen', XS.omr);
     document.documentElement.classList.add('inexam');
-    (function () { var a = $('exarc'), l = exLeft(); if (a) a.setAttribute('stroke-dashoffset', ((1 - l / EX.dur) * 2 * Math.PI * 26).toFixed(1)); var rg = $('exring'); if (rg) rg.classList.toggle('low', l <= 300); })();
+    (function () { var a = $('exarc'), l = exLeft(); if (a) a.setAttribute('stroke-dashoffset', ((1 - l / EX.dur) * 2 * Math.PI * 22).toFixed(1)); var tp = $('extip'); if (tp) tp.setAttribute('transform', 'rotate(' + (l / EX.dur * 360).toFixed(1) + ' 32 32)'); var rg = $('exring'); if (rg) rg.classList.toggle('low', l <= 300); })();
     tick();
   }
   function fill(n, k) {
@@ -639,16 +642,48 @@
       var on = EX.ans[n] === +b.getAttribute('data-bo'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
     });
     var row = document.querySelector('.orow [data-jq="' + n + '"]'); if (row) row.parentNode.classList.toggle('done', EX.ans[n] !== undefined);
-    var t = bn(answered()) + '/' + bn(EX.qs.length); if ($('excnt')) $('excnt').textContent = t; if ($('exfab')) $('exfab').textContent = t;
+    var t = bn(answered()) + '/' + bn(EX.qs.length); if ($('excnt')) $('excnt').textContent = t; if ($('exbb')) $('exbb').innerHTML = bubHtml(); if ($('exfab')) $('exfab').textContent = t;
+    if ($('expct')) $('expct').textContent = pctTxt();
     if ($('exprog')) $('exprog').style.width = (answered() / EX.qs.length * 100) + '%';
   }
   function askSubmit() {
-    var box = $('xconfirm'), left = EX.qs.length - answered();
-    box.innerHTML = '<div class="xcbox" role="dialog" aria-modal="true"><h3>উত্তরপত্র জমা দেবেন?</h3><p>' + bn(answered()) + 'টি প্রশ্নের উত্তর দিয়েছেন' + (left ? ', ' + bn(left) + 'টি ফাঁকা।' : '।') + ' জমা দেওয়ার পর আর বদলানো যাবে না।</p>'
+    var box = $('xconfirm'), an = answered(), left = EX.qs.length - an;
+    box.innerHTML = '<div class="xcbox xc2" role="dialog" aria-modal="true" aria-labelledby="xcT"><span class="xc-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>'
+      + '<h3 id="xcT">উত্তরপত্র জমা দেবেন?</h3>'
+      + '<div class="xc-st"><span><b>' + bn(an) + '</b>উত্তর দিয়েছেন</span><span class="' + (left ? 'w' : '') + '"><b>' + bn(left) + '</b>ফাঁকা</span><span><b>' + clock(exLeft()) + '</b>সময় বাকি</span></div>'
+      + '<p>জমা দেওয়ার পর আর উত্তর বদলানো যাবে না।</p>'
       + '<div class="xcb"><button type="button" class="btn" data-xact="cancel">আরও দেখি</button><button type="button" class="btn pri" data-xact="final">জমা দিন</button></div></div>';
     box.hidden = false;
+    var f = box.querySelector('[data-xact="final"]'); if (f) f.focus();
   }
-  function submitExam(auto) {
+  /* formreleaf-এর injury সেভের মতো: আগে "জমা হচ্ছে" কার্ড, তারপর ✓ টোস্ট */
+  var XSAVING = false;
+  function savingThenSubmit(auto) {
+    if (XSAVING || !EX) return; XSAVING = true;
+    var c = $('xconfirm'); if (c) c.hidden = true;
+    clearInterval(exTimer);
+    var ov = document.createElement('div'); ov.className = 'xsaving'; ov.id = 'xsaving'; ov.setAttribute('role', 'status'); ov.setAttribute('aria-live', 'polite');
+    ov.innerHTML = '<div class="xsaving-card"><span class="xspin" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>'
+      + '<div class="xsaving-t">' + (auto ? 'সময় শেষ — উত্তরপত্র জমা হচ্ছে' : 'উত্তরপত্র জমা হচ্ছে') + '</div><div class="xsaving-s">অনুগ্রহ করে পাতাটি খোলা রাখুন।</div><div class="xsaving-bar"><span></span></div></div>';
+    document.body.appendChild(ov);
+    setTimeout(function () {
+      submitExam(!!auto, true);
+      setTimeout(function () {
+        ov.classList.add('out'); setTimeout(function () { ov.remove(); }, 250); XSAVING = false;
+        if (EXR) examToast(auto ? 'সময় শেষ — উত্তরপত্র জমা হয়েছে' : 'উত্তরপত্র জমা হয়েছে', 'প্রাপ্ত নম্বর ' + bn(EXR.marks) + ' / ' + bn(EXR.n) + ' · ' + bn(EXR.ok) + ' সঠিক, ' + bn(EXR.wrong) + ' ভুল');
+      }, 150);
+    }, 1300);
+  }
+  function examToast(title, sub) {
+    var wrap = $('xtoasts'); if (!wrap) { wrap = document.createElement('div'); wrap.id = 'xtoasts'; wrap.className = 'xtoasts'; wrap.setAttribute('aria-live', 'polite'); document.body.appendChild(wrap); }
+    var t = document.createElement('div'); t.className = 'xtoast';
+    t.innerHTML = '<span class="xt-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span><span class="xt-tx"><b></b><small></small></span>';
+    t.querySelector('b').textContent = title; t.querySelector('small').textContent = sub || '';
+    wrap.appendChild(t);
+    var gone = false; function dismiss() { if (gone) return; gone = true; t.classList.add('out'); setTimeout(function () { t.remove(); }, 350); }
+    var tm = setTimeout(dismiss, 4000); t.addEventListener('click', function () { clearTimeout(tm); dismiss(); });
+  }
+  function submitExam(auto, quiet) {
     if (!EX) return;
     clearInterval(exTimer);
     var ok = 0, wrong = 0, by = {};
@@ -667,7 +702,7 @@
     (P.exams = P.exams || []).unshift({ title: EXR.title, n: EXR.n, ok: ok, wrong: wrong, marks: EXR.marks, secs: secs, at: EXR.at });
     P.exams = P.exams.slice(0, 30); save();
     EX = null; exSave(); XS.omr = false; document.documentElement.classList.remove('omropen', 'inexam');
-    if (auto) U.toast('সময় শেষ — উত্তরপত্র জমা হয়েছে');
+    if (auto && !quiet) U.toast('সময় শেষ — উত্তরপত্র জমা হয়েছে');
     if (location.hash === '#exam-result') route(); else location.hash = 'exam-result';
   }
   function renderExamResult() {
@@ -746,7 +781,7 @@
       else if (a === 'again') { e.preventDefault(); if (location.hash === '#exam') renderExamSetup(); else location.hash = 'exam'; }
       else if (a === 'submit') askSubmit();
       else if (a === 'cancel') $('xconfirm').hidden = true;
-      else if (a === 'final') submitExam(false);
+      else if (a === 'final') savingThenSubmit(false);
       else if (a === 'omr-open' || a === 'omr-close') { XS.omr = a === 'omr-open'; var o2 = $('omr'); if (o2) { o2.classList.toggle('open', XS.omr); if (XS.omr) o2.scrollTop = 0; } document.documentElement.classList.toggle('omropen', XS.omr); }
       return true;
     }
@@ -801,7 +836,26 @@
     [].forEach.call(document.querySelectorAll('#tabbar [data-tab]'), function (a) { var on = a.getAttribute('data-tab') === tab; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     var pm = document.querySelector('#tabbar [data-tab="profile"]'); if (pm) pm.setAttribute('href', ME && ME.admin ? '#admin' : '#profile');
     var mm = $('mbMe'); if (mm) mm.setAttribute('href', ME && ME.admin ? '#admin' : '#profile');
+    liveTab();
   }
+  /* চলমান পরীক্ষা ছেড়ে বেরোলে নিচের "মডেল টেস্ট" বোতাম জ্বলা-নেভা করে */
+  function liveTab() {
+    var a = document.querySelector('#tabbar [data-tab="exam"]'); if (!a) return;
+    var on = !!EX && exLeft() > 0 && S.view !== 'exam';
+    a.classList.toggle('liveex', on); a.setAttribute('aria-label', on ? 'মডেল টেস্ট — একটি পরীক্ষা চলছে, ফিরে যান' : 'মডেল টেস্ট');
+    /* ডেস্কটপ: ডান দিকে উপরে ভাসমান কার্ড */
+    var pop = $('livepop');
+    if (on && !pop) {
+      pop = document.createElement('a'); pop.id = 'livepop'; pop.className = 'livepop'; pop.href = '#exam'; pop.setAttribute('role', 'status');
+      pop.innerHTML = '<span class="live" aria-hidden="true"><i></i></span><span class="lp-t"><small>LIVE · পরীক্ষা চলছে</small><b></b></span><span class="lp-c"><b class="lp-time"></b><small>বাকি</small></span><span class="lp-go">ফিরে যান →</span>';
+      document.body.appendChild(pop);
+    }
+    if (pop) {
+      pop.hidden = !on;
+      if (on) { pop.querySelector('.lp-t b').textContent = EX.title || 'মডেল টেস্ট'; pop.querySelector('.lp-time').textContent = clock(exLeft()); pop.querySelector('.lp-c').classList.toggle('low', exLeft() <= 300); }
+    }
+  }
+  setInterval(liveTab, 1000);
   (function () { var l = document.querySelector('.side .logo'), m = document.querySelector('.mb-logo'); if (l && m) m.innerHTML = l.innerHTML; })();
   if ($('mbMenu')) $('mbMenu').addEventListener('click', function () { navOpen(!document.documentElement.classList.contains('navopen')); });
   if ($('tabTopics')) $('tabTopics').addEventListener('click', function () { navOpen(true); });
@@ -864,4 +918,62 @@
 
   renderFilt();
   route();
+})();
+
+/* ---------- মোবাইলে দ্রুত স্ক্রল: ডানদিকের হাতল টেনে যেকোনো জায়গায় ---------- */
+(function () {
+  var U = window.U, bn = U.bn, mq = window.matchMedia('(max-width:1000px)');
+  var h = document.createElement('div'); h.className = 'fsc'; h.setAttribute('aria-hidden', 'true');
+  h.innerHTML = '<div class="fsc-l"></div><div class="fsc-k"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l4-4 4 4M3 15l4 4 4-4"/></svg></div>';
+  document.body.appendChild(h);
+  var knob = h.querySelector('.fsc-k'), lab = h.querySelector('.fsc-l'), drag = null, hideT = 0;
+  function box() { var q = document.documentElement.classList.contains('qopen') && document.getElementById('qs'); return q || null; }
+  function metrics() {
+    var b = box();
+    if (b) return { el: b, top: b.scrollTop, max: b.scrollHeight - b.clientHeight, view: b.clientHeight };
+    var de = document.documentElement; return { el: null, top: window.scrollY, max: de.scrollHeight - window.innerHeight, view: window.innerHeight };
+  }
+  function bounds() {
+    var cs = getComputedStyle(h), t = parseFloat(cs.getPropertyValue('--ft')) || 70, bt = parseFloat(cs.getPropertyValue('--fb')) || 80;
+    var ex = document.getElementById('exbar'); if (ex && !box()) t = Math.max(t, ex.getBoundingClientRect().bottom + 6);
+    return { t: t, len: window.innerHeight - t - bt - knob.offsetHeight };
+  }
+  function label(m) {
+    var html = document.documentElement, list, sel = html.classList.contains('inexam') ? '.xq' : (box() ? '#qs article, #qs .q, #qs [id^="q"]' : null);
+    if (sel) {
+      list = document.querySelectorAll(sel);
+      if (list.length) {
+        var lim = (box() ? box().getBoundingClientRect().top : bounds().t) + 10, n = 0;
+        for (var i = 0; i < list.length; i++) { if (list[i].getBoundingClientRect().bottom > lim) { n = i; break; } n = i; }
+        if (m.max > 0 && m.top >= m.max - 2) n = list.length - 1;
+        return 'প্রশ্ন ' + bn(n + 1) + '/' + bn(list.length);
+      }
+    }
+    return bn(Math.round(m.max > 0 ? m.top / m.max * 100 : 0)) + '%';
+  }
+  function place() {
+    var m = metrics(), bd = bounds(), ok = mq.matches && m.max > m.view * 1.5 && !document.documentElement.classList.contains('omropen') && !document.documentElement.classList.contains('navopen');
+    h.classList.toggle('can', ok); if (!ok) return;
+    var r = m.max > 0 ? Math.min(1, Math.max(0, m.top / m.max)) : 0;
+    knob.style.transform = 'translateY(' + (bd.t + r * bd.len) + 'px)';
+    lab.style.transform = 'translateY(' + (bd.t + r * bd.len + knob.offsetHeight / 2) + 'px) translateY(-50%)';
+    lab.textContent = label(m);
+  }
+  function show() { h.classList.add('on'); clearTimeout(hideT); if (!drag) hideT = setTimeout(function () { h.classList.remove('on'); }, 1600); }
+  function onScroll() { place(); if (h.classList.contains('can')) show(); }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  document.addEventListener('scroll', function (e) { if (e.target && e.target.id === 'qs') onScroll(); }, { passive: true, capture: true });
+  window.addEventListener('resize', place);
+  knob.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); var bd = bounds(); var cur = knob.getBoundingClientRect().top;
+    drag = { off: e.clientY - cur }; knob.setPointerCapture(e.pointerId); h.classList.add('drag', 'on'); clearTimeout(hideT);
+  });
+  knob.addEventListener('pointermove', function (e) {
+    if (!drag) return; var bd = bounds(), m = metrics();
+    var r = Math.min(1, Math.max(0, (e.clientY - drag.off - bd.t) / Math.max(1, bd.len))), y = Math.round(r * m.max);
+    if (m.el) m.el.scrollTop = y; else window.scrollTo(0, y);
+    place();
+  });
+  function end() { if (!drag) return; drag = null; h.classList.remove('drag'); show(); }
+  knob.addEventListener('pointerup', end); knob.addEventListener('pointercancel', end);
 })();

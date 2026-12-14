@@ -188,6 +188,7 @@
         return '<a href="#' + U.toHash(id) + '"><b>' + esc(s.name) + '</b><small>শেষবার ' + bn(r.ok) + '/' + bn(r.ok + r.wrong) + ' সঠিক</small></a>';
       }).join('') + '</div></section>';
     }
+    h += '<a class="mapcard" href="#map"><span class="mi" aria-hidden="true">🗺️</span><span><b>বিশ্ব মানচিত্র — BCS ভূগোল</b><small>দেশ-রাজধানী, মহাসাগর, সাগর, প্রণালী, নদী, পর্বত ও মরুভূমি এক মানচিত্রে; চাপ দিলেই তথ্য</small></span><span class="go">দেখুন →</span></a>';
     h += '<h2 class="h2">বিষয়সমূহ</h2><div class="ggrid">' + G.map(function (g) {
       var tps = topicsOf(g.id), all = 0, dn = 0, q = 0, first = null;
       tps.forEach(function (t) { subsOf(t.id).forEach(function (s) { all++; q += s.nq || 0; if (P.done[s.id]) dn++; if (!first) first = s.id; }); });
@@ -808,6 +809,7 @@
     else if (h === 'exam-result') { S.view = 'examres'; }
     else if (h === 'result' && S.sel && byId[S.sel]) { S.view = 'result'; }
     else if (h === 'results') { S.view = 'results'; }
+    else if (h === 'map') { S.view = 'map'; }
     else if (hashMap[h]) {
       var sid = hashMap[h];
       if (S.sel !== sid) { S.qopen = false; S.mode = U.store.get('bcsn-mode', 'prac') === 'read' ? 'read' : 'prac'; S.ans = {}; S.peek = {}; S.subset = null; S.start = Date.now(); }
@@ -815,7 +817,7 @@
       var t = topicOf[byId[sid].topicId]; if (t) S.open[t.groupId] = true;
     } else { S.view = 'home'; }
     renderTree(); renderMe();
-    if (S.view === 'home') renderHome(); else if (S.view === 'exam') { if (EX) renderExam(); else renderExamSetup(); } else if (S.view === 'examres') renderExamResult(); else if (S.view === 'profile') renderProfile(); else if (S.view === 'results') renderResults(); else if (S.view === 'result') renderResult(); else renderStudy();
+    if (S.view === 'map') { if (window.WMAP) window.WMAP.render($('main')); } else if (S.view === 'home') renderHome(); else if (S.view === 'exam') { if (EX) renderExam(); else renderExamSetup(); } else if (S.view === 'examres') renderExamResult(); else if (S.view === 'profile') renderProfile(); else if (S.view === 'results') renderResults(); else if (S.view === 'result') renderResult(); else renderStudy();
     [].forEach.call(document.querySelectorAll('#mnav a'), function (a) { var on = a.getAttribute('data-v') === S.view; if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     window.scrollTo(0, 0); if (S.view === 'study' || S.view === 'exam' || S.view === 'examres') topMain();
     var cur = window.innerWidth > 1000 && document.querySelector('.sub.cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
@@ -827,7 +829,7 @@
     var sc = $('scrim'); if (sc) sc.hidden = !on;
     if (on) { var cur = document.querySelector('.sub.cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'center' }); }
   }
-  var TITLES = { home: 'BCS প্রশ্নব্যাংক', exam: 'মডেল টেস্ট', examres: 'ফলাফল', results: 'আমার ফলাফল', profile: 'প্রোফাইল', admin: 'অ্যাডমিন', result: 'ফলাফল' };
+  var TITLES = { map: 'বিশ্ব মানচিত্র', home: 'BCS প্রশ্নব্যাংক', exam: 'মডেল টেস্ট', examres: 'ফলাফল', results: 'আমার ফলাফল', profile: 'প্রোফাইল', admin: 'অ্যাডমিন', result: 'ফলাফল' };
   function paintChrome() {
     var t = TITLES[S.view] || '';
     if (S.view === 'study' && byId[S.sel]) { var tp = topicOf[byId[S.sel].topicId]; t = tp ? tp.name : ''; }

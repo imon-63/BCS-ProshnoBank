@@ -1,0 +1,981 @@
+/* অ্যাপ: সূচি (মেট্রো লাইন), হোম, পড়ার পাতা, প্র্যাকটিস ও ফলাফল */
+(function () {
+  "use strict";
+  var U = window.U, R = window.R, $ = U.$, bn = U.bn, esc = U.esc;
+  var IDX = window.BCS_INDEX || { groups: [], topics: [], subtopics: [], files: [], v: '1' };
+
+  /* ---------- কনটেন্ট ---------- */
+  var G = IDX.groups.slice().sort(U.by('order', 'name'));
+  var T = IDX.topics.slice();
+  var SUBS = IDX.subtopics.slice();
+  var byId = {}, topicOf = {}, groupOf = {};
+  T.forEach(function (t) { topicOf[t.id] = t; });
+  G.forEach(function (g) { groupOf[g.id] = g; });
+  SUBS.forEach(function (s) { byId[s.id] = s; });
+  function topicsOf(gid) { return T.filter(function (t) { return t.groupId === gid; }).sort(U.by('order', 'name')); }
+  function subsOf(tid) { return SUBS.filter(function (s) { return s.topicId === tid; }).sort(U.by('order', 'name')); }
+  var ORDER = [];
+  G.forEach(function (g) { topicsOf(g.id).forEach(function (t) { subsOf(t.id).forEach(function (s) { ORDER.push(s.id); }); }); });
+  var hashMap = {}; SUBS.forEach(function (s) { hashMap[U.toHash(s.id)] = s.id; });
+
+  var FILES = {}; (IDX.files || []).forEach(function (f) { FILES[f] = 1; });
+  var BODY = {}, LOADED = {}, LOADING = {};
+  window.BCSDATA = window.BCSDATA || {};
+  function loadTopic(tid) {
+    if (LOADED[tid] || !FILES[tid]) return Promise.resolve();
+    if (LOADING[tid]) return LOADING[tid];
+    LOADING[tid] = new Promise(function (res, rej) {
+      var sc = document.createElement('script');
+      sc.src = 'data/' + tid + '.js?v=' + encodeURIComponent(IDX.v || '1');
+      sc.onload = function () { var d = window.BCSDATA[tid] || {}, k; for (k in d) BODY[k] = d[k]; LOADED[tid] = 1; res(); };
+      sc.onerror = function () { delete LOADING[tid]; sc.remove(); rej(new Error('load')); };
+      document.head.appendChild(sc);
+    });
+    return LOADING[tid];
+  }
+
+  /* ---------- বিষয়ের রং ও চিহ্ন ---------- */
+  var MARK = { g_past: 'প্র', g_bd: 'বা', g_intl: 'আ', g_geo: 'ভূ', g_bank: '৳', g_sci: 'বি', g_eng: 'En', g_bangla: 'অ', g_math: 'গ', g_ethics: 'নৈ', g_law: 'আই', g_current: 'সা', g_sports: 'খে' };
+  function gIdx(gid) { for (var i = 0; i < G.length; i++) if (G[i].id === gid) return i; return 0; }
+  function gMark(g) { return MARK[g.id] || String(g.name || '?').slice(0, 1); }
+
+  /* ---------- অগ্রগতি (এই ব্রাউজারে) ---------- */
+  /* ---------- প্রোফাইল: নাম দিয়ে ঢোকা; অগ্রগতি নাম অনুযায়ী এই ব্রাউজারে + ডেটাবেসে ---------- */
+  function hashId(str) { var h = 5381, h2 = 52711; for (var i = 0; i < str.length; i++) { var c = str.charCodeAt(i); h = (h * 33) ^ c; h2 = (h2 * 31) ^ c; } return 'p_' + (h >>> 0).toString(36) + (h2 >>> 0).toString(36); }
+  function blankP() { return { done: {}, seen: {}, res: {}, last: '', upd: 0, exams: [] }; }
+  var ME = U.store.get('bcsn-profile', null), P = blankP(), pdb = null, saveT = null;
+  function loadLocal() {
+    P = blankP(); if (!ME || ME.admin) return;
+    var d = U.store.get('bcsn-p-' + ME.id, null);
+    if (!d && !U.store.get('bcsn-migrated', 0)) { /* আগের (নামহীন) অগ্রগতি প্রথম প্রোফাইলে নিয়ে আসা */
+      d = { done: U.store.get('bcsn-done', {}), seen: U.store.get('bcsn-seen', {}), res: U.store.get('bcsn-res', {}), last: U.store.get('bcsn-last', ''), upd: 1 };
+      U.store.set('bcsn-migrated', 1);
+    }
+    if (d) for (var k in P) if (d[k] != null) P[k] = d[k];
+  }
+  function mergeP(r) {
+    if (!r) return false;
+    var ch = false, k;
+    ['done', 'seen'].forEach(function (f) { for (k in (r[f] || {})) if (!P[f][k]) { P[f][k] = 1; ch = true; } });
+    for (k in (r.res || {})) { var a = P.res[k], b = r.res[k]; if (!a || (b.at || 0) > (a.at || 0)) { P.res[k] = b; ch = true; } }
+    if (r.exams && r.exams.length) { var seenAt = {}; (P.exams || []).forEach(function (e) { seenAt[e.at] = 1; }); r.exams.forEach(function (e) { if (!seenAt[e.at]) { (P.exams = P.exams || []).push(e); ch = true; } }); P.exams.sort(function (a, b) { return b.at - a.at; }); }
+    if ((r.upd || 0) > (P.upd || 0) && r.last && r.last !== P.last) { P.last = r.last; ch = true; }
+    return ch;
+  }
+  function save() {
+    if (!ME || ME.admin) return;
+    P.upd = Date.now(); U.store.set('bcsn-p-' + ME.id, P);
+    if (!pdb) return;
+    clearTimeout(saveT);
+    saveT = setTimeout(function () {
+      try { pdb.doc('profiles/' + ME.id).set({ name: ME.name, done: P.done, seen: P.seen, res: P.res, last: P.last, upd: P.upd, exams: P.exams || [] }).catch(function () {}); } catch (e) {}
+    }, 1500);
+  }
+  function loadRemote() {
+    if (!pdb || !ME || ME.admin) return;
+    var id = ME.id, tm = setTimeout(function () { tm = null; }, 10000);
+    try {
+      pdb.doc('profiles/' + id).get().then(function (snap) {
+        if (!tm || !ME || ME.id !== id) return; clearTimeout(tm);
+        var r = snap && (typeof snap.data === 'function' ? snap.data() : snap);
+        if (r && mergeP(r)) { U.store.set('bcsn-p-' + id, P); route(); U.toast('আপনার আগের অগ্রগতি ফিরিয়ে আনা হয়েছে'); }
+        save();
+      }, function () { if (tm) clearTimeout(tm); });
+    } catch (e) {}
+  }
+  function login(name) {
+    name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!name) return false;
+    ME = { id: hashId(name.toLowerCase()), name: name }; U.store.set('bcsn-profile', ME);
+    var known = U.store.get('bcsn-known', []); if (known.indexOf(name) < 0) { known.unshift(name); U.store.set('bcsn-known', known.slice(0, 6)); }
+    loadLocal(); loadRemote(); return true;
+  }
+  loadLocal();
+  if (window.claude && claude.use) claude.use('db').then(function (db) { if (!db) return; pdb = db; loadRemote(); }, function () {});
+  function status(sid) {
+    if (P.done[sid]) return 'done';
+    var r = P.res[sid];
+    if (r && r.ok + r.wrong > 0 && r.ok / (r.ok + r.wrong) < 0.5) return 'weak';
+    if (P.seen[sid]) return 'part';
+    return 'none';
+  }
+
+  /* ---------- অবস্থা ---------- */
+  var S = { view: 'home', sel: null, q: '', filter: 0, open: {}, mode: 'read', ans: {}, peek: {}, subset: null, start: 0, mapF: 0 };
+  var FILT = [['সব', null], ['চলমান', 'part'], ['বাকি', 'none'], ['দুর্বল', 'weak']];
+
+  /* ---------- সাইডবার ---------- */
+  function ring(p, size, stroke, label) {
+    var r = (size - stroke) / 2, c = 2 * Math.PI * r, d = (p * c).toFixed(1);
+    return '<svg class="ring" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="' + esc(label) + '">'
+      + '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" class="rt" stroke-width="' + stroke + '"/>'
+      + '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" class="rv" stroke-width="' + stroke + '" stroke-linecap="round" stroke-dasharray="' + d + ' ' + c.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>';
+  }
+  var ICON = {
+    done: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" class="i-done"/><path d="M5 8.3l2 2 4-4.3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    part: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" class="i-part" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" class="i-partf"/></svg>',
+    weak: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" class="i-weak"/><path d="M8 4.5v4M8 11.2h.01" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg>',
+    none: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" class="i-none" stroke-width="1.6"/></svg>'
+  };
+
+  function renderMe() {
+    var n = 0; ORDER.forEach(function (id) { if (P.done[id]) n++; });
+    var p = ORDER.length ? n / ORDER.length : 0;
+    if (ME && ME.admin) { $('me').innerHTML = '<a class="mlog" href="#admin"><span class="mav">অ</span><span class="mt"><b>অ্যাডমিন</b><small>সব ইউজারের অগ্রগতি দেখুন</small></span></a>'; return; }
+    if (!ME) { $('me').innerHTML = '<a class="mlog" href="#profile"><span class="mav">?</span><span class="mt"><b>নাম দিয়ে ঢুকুন</b><small>অগ্রগতি জমা রাখতে</small></span></a>'; return; }
+    $('me').innerHTML = '<a class="mlog" href="#profile" title="আমার প্রোফাইল">' + ring(p, 52, 6, bn(Math.round(p * 100)) + '% সম্পন্ন')
+      + '<span class="mt"><b>' + esc(ME.name) + '</b><small>' + bn(n) + '/' + bn(ORDER.length) + ' সাবটপিক শেষ · প্রোফাইল</small></span><span class="pct">' + bn(Math.round(p * 100)) + '%</span></a>';
+  }
+  function renderFilt() {
+    $('filt').innerHTML = FILT.map(function (f, i) {
+      return '<button type="button" data-f="' + i + '" aria-pressed="' + (S.filter === i) + '">' + f[0] + '</button>';
+    }).join('');
+  }
+  function renderTree() {
+    var q = S.q.trim().toLowerCase(), want = FILT[S.filter][1], html = '', shown = 0;
+    G.forEach(function (g) {
+      var gi = gIdx(g.id), tps = topicsOf(g.id), all = 0, dn = 0, tHtml = '';
+      tps.forEach(function (t) {
+        var ss = subsOf(t.id), tdn = 0, tpart = false;
+        ss.forEach(function (s) { all++; var st = status(s.id); if (st === 'done') { dn++; tdn++; } else if (st !== 'none') tpart = true; });
+        var vis = ss.filter(function (s) {
+          if (want && status(s.id) !== want) return false;
+          if (!q) return true;
+          return (s.name || '').toLowerCase().indexOf(q) > -1 || (t.name || '').toLowerCase().indexOf(q) > -1 || (g.name || '').toLowerCase().indexOf(q) > -1;
+        });
+        if (!vis.length) return;
+        shown += vis.length;
+        var node = tdn === ss.length ? 'full' : (tdn || tpart) ? 'some' : 'zero';
+        tHtml += '<div class="tp"><span class="node ' + node + '" aria-hidden="true">' + (node === 'full' ? '✓' : '') + '</span>'
+          + '<div class="tph"><span>' + esc(t.name) + '</span><span class="tc' + (node === 'full' ? ' ok' : '') + '">' + bn(tdn) + '/' + bn(ss.length) + '</span></div>'
+          + '<div class="subs">' + vis.map(function (s) {
+            var st = status(s.id), cur = S.sel === s.id && S.view !== 'home';
+            return '<a class="sub ' + st + (cur ? ' cur' : '') + '" href="#' + U.toHash(s.id) + '"' + (cur ? ' aria-current="page"' : '') + '>'
+              + ICON[st] + '<span class="sn">' + esc(s.name) + '</span><span class="badge">' + (st === 'weak' ? 'দুর্বল' : bn(s.nq || 0)) + '</span></a>';
+          }).join('') + '</div></div>';
+      });
+      if (!tHtml) return;
+      var open = q || want ? true : !!S.open[g.id];
+      var p = all ? dn / all : 0;
+      html += '<div class="grp c' + (gi % 6) + (open ? ' open' : '') + '">'
+        + '<button type="button" class="gh" data-g="' + esc(g.id) + '" aria-expanded="' + open + '">'
+        + '<span class="gm">' + esc(gMark(g)) + '</span>'
+        + '<span class="gn"><b>' + esc(g.name) + '</b><small>' + bn(tps.length) + ' টপিক</small></span>'
+        + '<span class="gr">' + ring(p, 34, 4, bn(Math.round(p * 100)) + '% সম্পন্ন') + '<i>' + bn(Math.round(p * 100)) + '%</i></span></button>'
+        + (open ? '<div class="line">' + tHtml + '</div>' : '') + '</div>';
+    });
+    $('tree').innerHTML = html || '<p class="empty">কিছু পাওয়া যায়নি।</p>';
+    var nq = 0; SUBS.forEach(function (s) { nq += s.nq || 0; });
+    $('count').textContent = bn(G.length) + ' বিষয় · ' + bn(T.length) + ' টপিক · ' + bn(SUBS.length) + ' সাবটপিক · ' + bn(nq.toLocaleString('en-IN')) + ' প্রশ্ন';
+  }
+
+  /* ---------- হোম ---------- */
+  function renderHome() {
+    var n = 0, nq = 0; ORDER.forEach(function (id) { if (P.done[id]) n++; });
+    SUBS.forEach(function (s) { nq += s.nq || 0; });
+    var p = ORDER.length ? n / ORDER.length : 0;
+    var last = byId[P.last] || byId[ORDER[0]];
+    var lt = last && topicOf[last.topicId], lg = lt && groupOf[lt.groupId];
+    var weak = ORDER.filter(function (id) { return status(id) === 'weak'; }).slice(0, 4);
+    var h = '<div class="home">'
+      + '<section class="hero"><div class="ht"><p class="eyebrow">বিসিএস প্রিলিমিনারি · ব্যাংক · সরকারি চাকরি</p>'
+      + '<h1>' + (ME ? esc(ME.name) + ', আজ কোন সাবটপিক শেষ করবেন?' : 'আজ কোন সাবটপিক শেষ করবেন?') + '</h1>'
+      + '<p class="hs">' + bn(G.length) + 'টি বিষয়, ' + bn(T.length) + 'টি টপিক, ' + bn(SUBS.length) + 'টি সাবটপিক আর ' + bn(nq.toLocaleString('en-IN')) + 'টি প্রশ্ন — প্রতিটির নোট ও ব্যাখ্যাসহ।</p>'
+      + (last ? '<a class="cont" href="#' + U.toHash(last.id) + '"><span><small>' + (P.last ? 'যেখানে ছিলেন' : 'শুরু করুন') + ' · ' + esc(lg ? lg.name : '') + '</small><b>' + esc(last.name) + '</b></span><span class="go">পড়ুন →</span></a>' : '')
+      + '</div><div class="hr">' + ring(p, 168, 16, bn(Math.round(p * 100)) + '% সম্পন্ন') + '<div class="hrt"><b>' + bn(Math.round(p * 100)) + '%</b><small>' + bn(n) + '/' + bn(ORDER.length) + ' সাবটপিক</small></div></div></section>';
+    if (weak.length) {
+      h += '<section class="weakbox"><h2>আবার দেখা দরকার</h2><div class="wl">' + weak.map(function (id) {
+        var s = byId[id], r = P.res[id];
+        return '<a href="#' + U.toHash(id) + '"><b>' + esc(s.name) + '</b><small>শেষবার ' + bn(r.ok) + '/' + bn(r.ok + r.wrong) + ' সঠিক</small></a>';
+      }).join('') + '</div></section>';
+    }
+    h += '<a class="mapcard" href="#map"><span class="mi" aria-hidden="true">🗺️</span><span><b>বিশ্ব মানচিত্র — BCS ভূগোল</b><small>দেশ-রাজধানী, মহাসাগর, সাগর, প্রণালী, নদী, পর্বত ও মরুভূমি এক মানচিত্রে; চাপ দিলেই তথ্য</small></span><span class="go">দেখুন →</span></a>';
+    h += '<h2 class="h2">বিষয়সমূহ</h2><div class="ggrid">' + G.map(function (g) {
+      var tps = topicsOf(g.id), all = 0, dn = 0, q = 0, first = null;
+      tps.forEach(function (t) { subsOf(t.id).forEach(function (s) { all++; q += s.nq || 0; if (P.done[s.id]) dn++; if (!first) first = s.id; }); });
+      var pc = all ? Math.round(dn / all * 100) : 0;
+      return '<a class="gcard c' + (gIdx(g.id) % 6) + '" href="#' + (first ? U.toHash(first) : 'home') + '" data-gopen="' + esc(g.id) + '">'
+        + '<span class="gm">' + esc(gMark(g)) + '</span><b>' + esc(g.name) + '</b>'
+        + '<small>' + bn(tps.length) + ' টপিক · ' + bn(all) + ' সাবটপিক · ' + bn(q.toLocaleString('en-IN')) + ' প্রশ্ন</small>'
+        + '<span class="bar"><i style="width:' + pc + '%"></i></span><span class="pc">' + bn(pc) + '% শেষ</span></a>';
+    }).join('') + '</div><p class="fine">' + (ME ? 'অগ্রগতি “' + esc(ME.name) + '” নামে জমা থাকে' + (window.claude ? ' — অন্য ডিভাইসে একই নাম দিয়ে ঢুকলে ফিরে পাবেন।' : ' (এই ব্রাউজারে)।') : '') + '</p></div>';
+    $('main').innerHTML = h;
+  }
+
+  /* ---------- পড়ার পাতা ---------- */
+  function full(s) { var b = BODY[s.id]; if (!b) return null; var o = {}, k; for (k in s) o[k] = s[k]; for (k in b) o[k] = b[k]; return o; }
+  function list(f) { var qs = f.questions || []; return S.subset ? S.subset.map(function (i) { return { o: qs[i], i: i }; }) : qs.map(function (o, i) { return { o: o, i: i }; }); }
+  function scoreOf(f) {
+    var ok = 0, wrong = 0, tot = 0;
+    list(f).forEach(function (x) { if (!R.isMcq(x.o)) return; tot++; var p = S.ans[x.i]; if (p === undefined) return; if (x.o.opts[p] === x.o.a) ok++; else wrong++; });
+    return { ok: ok, wrong: wrong, tot: tot, skip: tot - ok - wrong };
+  }
+  function neighbours(sid) { var i = ORDER.indexOf(sid); return { prev: i > 0 ? byId[ORDER[i - 1]] : null, next: i > -1 && i < ORDER.length - 1 ? byId[ORDER[i + 1]] : null }; }
+
+  function renderStudy() {
+    var s = byId[S.sel]; if (!s) return renderHome();
+    var t = topicOf[s.topicId], g = t && groupOf[t.groupId], f = full(s);
+    var head = '<header class="top"><div class="tl"><p class="crumb"><a href="#home">হোম</a> › ' + esc(g ? g.name : '') + ' › ' + esc(t ? t.name : '') + '</p><h1>' + esc(s.name) + '</h1></div>'
+      + '<div class="tr"><button type="button" class="btn' + (P.done[s.id] ? ' on' : '') + '" data-act="done">' + (P.done[s.id] ? '✓ পড়া শেষ' : 'পড়া শেষ চিহ্নিত করুন') + '</button></div></header>';
+    if (!f) {
+      $('main').innerHTML = head + '<div class="loading"><span class="sp"></span>লোড হচ্ছে…</div>';
+      var sid = s.id;
+      loadTopic(s.topicId).then(function () { if (S.sel === sid && S.view === 'study') renderStudy(); }, function () {
+        if (S.sel === sid) $('main').innerHTML = head + '<div class="state"><h3>কনটেন্ট লোড করা যায়নি</h3><p>ইন্টারনেট সংযোগ দেখে পাতাটি আবার খুলুন।</p></div>';
+      });
+      return;
+    }
+    var qs = f.questions || [], words = String(f.detail || '').split(/\s+/).length, mins = Math.max(2, Math.round(words / 160));
+    var nb = neighbours(s.id), hot = qs.filter(function (o) { return R.tagKey(o.tag) === 'hot'; }).length;
+    var notes = '<article class="notes"><div class="chips"><span class="chip t">' + bn(qs.length) + 'টি প্রশ্ন</span>'
+      + (hot ? '<span class="chip a">' + bn(hot) + 'টি বহুবার এসেছে</span>' : '') + '<span class="chip">~' + bn(mins) + ' মিনিটের পড়া</span></div>'
+      + (R.detail(f.detail) || '<p class="muted">এই সাবটপিকে এখনো বিস্তারিত লেখা হয়নি।</p>')
+      + '<nav class="pn">' + (nb.prev ? '<a href="#' + U.toHash(nb.prev.id) + '"><small>আগের</small><b>← ' + esc(nb.prev.name) + '</b></a>' : '<span></span>')
+      + (nb.next ? '<a class="nx" href="#' + U.toHash(nb.next.id) + '"><small>পরের</small><b>' + esc(nb.next.name) + ' →</b></a>' : '') + '</nav></article>';
+    $('main').innerHTML = head + '<div class="panes">' + notes + '<section class="qs" id="qs" aria-label="প্রশ্ন"></section></div>'
+      + (qs.length ? '<button type="button" class="qfab" data-qsheet="open"><span>প্রশ্ন অনুশীলন</span><b>' + bn(qs.length) + '</b></button>' : '');
+    renderQs(f); qsheet(S.qopen);
+  }
+  function renderQs(f) {
+    var sc = scoreOf(f), prac = S.mode === 'prac', items = list(f);
+    var h = '<div class="qbar"><button type="button" class="qclose" data-qsheet="close" aria-label="বন্ধ করুন">← নোটে ফিরুন</button><span class="qbt">' + esc((byId[S.sel] || {}).name || '') + '</span></div><div class="qhead"><h2>প্রশ্ন</h2><span class="cnt">' + bn(items.length) + 'টি</span>' + (S.subset ? '<span class="chip a">শুধু ভুলগুলো</span>' : '') + '<span class="sp1"></span><div class="seg" role="group" aria-label="মোড"><button type="button" data-act="read" aria-pressed="' + (S.mode === 'read') + '">উত্তরসহ পড়া</button><button type="button" data-act="prac" aria-pressed="' + (S.mode === 'prac') + '">প্র্যাকটিস মোড</button></div></div>';
+    if (prac && sc.tot) {
+      var done = sc.ok + sc.wrong;
+      h += '<div class="score"><span>স্কোর ' + bn(sc.ok) + '/' + bn(done) + '</span><span class="sb"><i style="width:' + (done ? sc.ok / done * 100 : 0) + '%"></i></span>'
+        + '<span class="sm">' + bn(done) + '/' + bn(sc.tot) + ' উত্তর</span><button type="button" data-act="result"' + (done ? '' : ' disabled') + '>ফলাফল দেখুন</button></div>';
+    }
+    h += items.map(function (x) { return R.q(x.o, x.i, S.mode, S.ans[x.i], S.peek[x.i]); }).join('') || '<p class="muted">এই সাবটপিকে কোনো প্রশ্ন নেই।</p>';
+    $('qs').innerHTML = h;
+  }
+
+  /* মোবাইলে প্রশ্নগুলো নোটের নিচে নয়, উপরে আলাদা পর্দায় খোলে */
+  function qsheet(on) {
+    S.qopen = !!on; document.documentElement.classList.toggle('qopen', S.qopen);
+    var q = $('qs'); if (q && on) q.scrollTop = 0;
+  }
+
+  function topMain() {
+    if (window.innerWidth > 1000) return;
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- ফলাফল ---------- */
+  function renderResult() {
+    var s = byId[S.sel], f = s && full(s); if (!f) return renderStudy();
+    var sc = scoreOf(f), done = sc.ok + sc.wrong, acc = done ? Math.round(sc.ok / done * 100) : 0;
+    var marks = sc.ok - sc.wrong * 0.5, secs = Math.max(0, Math.round((Date.now() - S.start) / 1000));
+    var items = list(f).filter(function (x) { return R.isMcq(x.o); });
+    var tagStat = function (k) { var a = 0, b = 0; items.forEach(function (x) { if (R.tagKey(x.o.tag) !== k) return; b++; var p = S.ans[x.i]; if (p !== undefined && x.o.opts[p] === x.o.a) a++; }); return [a, b]; };
+    var hot = tagStat('hot'), trap = tagStat('trap');
+    var wrongs = items.filter(function (x) { var p = S.ans[x.i]; return p !== undefined && x.o.opts[p] !== x.o.a; });
+    var C = 2 * Math.PI * 74, okL = sc.tot ? sc.ok / sc.tot * C : 0, wL = sc.tot ? sc.wrong / sc.tot * C : 0;
+    var msg = acc >= 80 ? 'দারুণ! এই সাবটপিক আপনার দখলে।' : acc >= 60 ? 'ভালো হয়েছে — ভুলগুলো একবার দেখে নিন।' : 'আরেকবার নোটটা পড়ে নিন, তারপর আবার চেষ্টা করুন।';
+    var MF = [['সব', null], ['ভুল', 'w'], ['সঠিক', 'r'], ['ফাঁকা', 's']], want = MF[S.mapF][1];
+    var tiles = items.map(function (x, n) {
+      var p = S.ans[x.i], k = p === undefined ? 's' : x.o.opts[p] === x.o.a ? 'r' : 'w';
+      return '<span class="tile ' + k + (want && want !== k ? ' dim' : '') + '">' + bn(n + 1) + '<i>' + (k === 'r' ? '✓' : k === 'w' ? '✕' : '—') + '</i></span>';
+    }).join('');
+    var nb = neighbours(s.id);
+    var h = '<header class="top"><div class="tl"><p class="crumb"><a href="#' + U.toHash(s.id) + '">← পড়ার পাতায় ফিরুন</a></p><h1>ফলাফল · ' + esc(s.name) + '</h1></div></header>'
+      + '<div class="res"><section class="rhero"><svg width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="নম্বর ' + bn(marks) + '">'
+      + '<circle cx="90" cy="90" r="74" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="16"/>'
+      + '<circle cx="90" cy="90" r="74" fill="none" stroke="#5EEAD4" stroke-width="16" stroke-linecap="round" stroke-dasharray="' + okL.toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 90 90)"/>'
+      + '<circle cx="90" cy="90" r="74" fill="none" stroke="#FCA5A5" stroke-width="16" stroke-dasharray="' + wL.toFixed(1) + ' ' + C.toFixed(1) + '" stroke-dashoffset="-' + okL.toFixed(1) + '" transform="rotate(-90 90 90)"/>'
+      + '<text x="90" y="94" text-anchor="middle" font-weight="800" font-size="42" fill="#fff">' + bn(marks) + '</text><text x="90" y="122" text-anchor="middle" font-size="15" fill="#CCFBF1">' + bn(sc.tot) + ' নম্বরের মধ্যে</text></svg>'
+      + '<div><p class="rk">' + esc(s.name) + (S.subset ? ' · শুধু ভুলগুলো' : '') + '</p><h2>' + msg + '</h2><div class="pills">'
+      + '<span>✓ ' + bn(sc.ok) + ' সঠিক</span><span>✕ ' + bn(sc.wrong) + ' ভুল (−' + bn(sc.wrong * 0.5) + ')</span><span>○ ' + bn(sc.skip) + ' ফাঁকা</span><span>সময় ' + bn(Math.floor(secs / 60)) + ':' + bn(String(secs % 60).padStart(2, '0')) + '</span></div></div></section>'
+      + '<div class="kpis"><div class="kpi"><small>নির্ভুলতা</small><b>' + bn(acc) + '%</b><span>যতগুলোর উত্তর দিয়েছেন</span></div>'
+      + '<div class="kpi"><small>প্রতি প্রশ্নে গড়</small><b>' + bn(done ? Math.round(secs / done) : 0) + ' সে.</b><span>প্রিলিতে লক্ষ্য ৩৬ সে.</span></div>'
+      + '<div class="kpi a"><small>“বহুবার এসেছে” প্রশ্নে</small><b>' + bn(hot[0]) + '/' + bn(hot[1]) + '</b><span>পরীক্ষার জন্য সবচেয়ে জরুরি</span></div>'
+      + '<div class="kpi r"><small>“ট্র্যাপ” প্রশ্নে</small><b>' + bn(trap[0]) + '/' + bn(trap[1]) + '</b><span>ফাঁদ চেনার দক্ষতা</span></div></div>'
+      + '<section class="card"><div class="ch"><h2>প্রশ্নের মানচিত্র</h2><div class="seg" role="group" aria-label="ফিল্টার">' + MF.map(function (m, i) { return '<button type="button" data-mf="' + i + '" aria-pressed="' + (S.mapF === i) + '">' + m[0] + '</button>'; }).join('') + '</div></div><div class="tiles">' + tiles + '</div></section>'
+      + '<div class="ra"><button type="button" class="btn pri" data-act="retry-wrong"' + (wrongs.length ? '' : ' disabled') + '>ভুল ' + bn(wrongs.length) + 'টি আবার প্র্যাকটিস করুন</button><button type="button" class="btn" data-act="retry-all">পুরো সেট আবার</button>'
+      + (nb.next ? '<a class="btn" href="#' + U.toHash(nb.next.id) + '">পরের সাবটপিক: ' + esc(nb.next.name) + ' →</a>' : '') + '</div>'
+      + (wrongs.length ? '<h2 class="h2">ভুল প্রশ্নগুলো — ব্যাখ্যাসহ</h2><div class="wq">' + wrongs.map(function (x) { return R.q(x.o, x.i, 'prac', S.ans[x.i]); }).join('') + '</div>' : '')
+      + '</div>';
+    $('main').innerHTML = h;
+  }
+
+  /* ---------- আমার ফলাফল (সব প্র্যাকটিসের ইতিহাস) ---------- */
+  function renderResults() {
+    var ids = Object.keys(P.res).filter(function (id) { return byId[id] && P.res[id].ok + P.res[id].wrong > 0; });
+    ids.sort(function (a, b) { var x = P.res[a], y = P.res[b]; return x.ok / (x.ok + x.wrong) - y.ok / (y.ok + y.wrong); });
+    var tOk = 0, tW = 0; ids.forEach(function (id) { tOk += P.res[id].ok; tW += P.res[id].wrong; });
+    var acc = tOk + tW ? Math.round(tOk / (tOk + tW) * 100) : 0;
+    var h = '<header class="top"><div class="tl"><p class="crumb"><a href="#home">হোম</a> › আমার ফলাফল</p><h1>আমার ফলাফল</h1></div></header><div class="res">';
+    if (!ids.length) {
+      h += '<div class="state"><h3>এখনো কোনো প্র্যাকটিস দেননি</h3><p>যেকোনো সাবটপিকে “প্র্যাকটিস” চালু করে উত্তর দিন, তারপর “ফলাফল দেখুন” চাপুন — ফলাফল এখানে জমা থাকবে।</p></div></div>';
+      $('main').innerHTML = h; return;
+    }
+    h += '<div class="kpis"><div class="kpi"><small>প্র্যাকটিস করা সাবটপিক</small><b>' + bn(ids.length) + '</b><span>মোট ' + bn(SUBS.length) + 'টির মধ্যে</span></div>'
+      + '<div class="kpi"><small>মোট নির্ভুলতা</small><b>' + bn(acc) + '%</b><span>' + bn(tOk) + ' সঠিক · ' + bn(tW) + ' ভুল</span></div>'
+      + '<div class="kpi r"><small>দুর্বল সাবটপিক</small><b>' + bn(ids.filter(function (id) { return status(id) === 'weak'; }).length) + '</b><span>৫০%-এর কম সঠিক</span></div></div>'
+      + '<section class="card"><div class="ch"><h2>সাবটপিক অনুযায়ী — দুর্বলগুলো আগে</h2></div><div class="hist">' + ids.map(function (id) {
+        var r = P.res[id], s = byId[id], t = topicOf[s.topicId], p = Math.round(r.ok / (r.ok + r.wrong) * 100);
+        var c = p >= 80 ? 'g' : p >= 50 ? 'a' : 'r';
+        return '<a class="hrow" href="#' + U.toHash(id) + '"><span class="hn"><b>' + esc(s.name) + '</b><small>' + esc(t ? t.name : '') + '</small></span>'
+          + '<span class="hb"><i class="' + c + '" style="width:' + p + '%"></i></span><span class="hp ' + c + '">' + bn(p) + '%</span><span class="hc">' + bn(r.ok) + '/' + bn(r.ok + r.wrong) + '</span></a>';
+      }).join('') + '</div></section></div>';
+    $('main').innerHTML = h;
+  }
+
+  /* ---------- নাম দিয়ে ঢোকা ---------- */
+  function renderLogin() {
+    var known = U.store.get('bcsn-known', []);
+    var gate = $('pgate'); if (!gate) { gate = document.createElement('div'); gate.id = 'pgate'; gate.className = 'pgate'; gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-modal', 'true'); gate.setAttribute('aria-label', 'নাম দিয়ে ঢুকুন'); document.body.appendChild(gate); }
+    document.documentElement.classList.add('gated');
+    gate.innerHTML = '<div class="plogin"><span class="pl-logo" aria-hidden="true">' + (document.querySelector('.logo') || {}).innerHTML + '</span>'
+      + '<h1>স্বাগতম! আপনার নাম লিখুন</h1><p class="muted">শুধু নাম দিলেই হবে — কোন সাবটপিক পড়েছেন, কোথায় থেমেছেন আর প্র্যাকটিসের ফলাফল এই নামে জমা থাকবে।' + (window.claude ? ' অন্য ডিভাইসে একই নাম লিখলে অগ্রগতি ফিরে পাবেন।' : ' অগ্রগতি এই ব্রাউজারে জমা থাকে।') + '</p>'
+      + '<form id="pform" class="pform" autocomplete="off"><label class="sr" for="pname">আপনার নাম</label><input id="pname" maxlength="40" placeholder="যেমন: রাফি আহমেদ" required' + (ME ? ' value="' + esc(ME.name) + '"' : '') + '><button class="btn pri" type="submit">শুরু করুন →</button></form>'
+      + (known.length ? '<div class="pknown"><small>এই ব্রাউজারে আগে যাঁরা ঢুকেছেন</small><div>' + known.map(function (n) { return '<button type="button" class="btn" data-known="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div></div>' : '')
+      + '<p class="fine">নাম মনে রাখুন — বানান হুবহু একই হতে হবে (ছোট-বড় হাতের অক্ষর আলাদা ধরা হয় না)।</p></div>';
+    var inp = $('pname'); if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 30);
+  }
+  function closeGate() { var g = $('pgate'); if (g) g.remove(); document.documentElement.classList.remove('gated'); }
+  /* ---------- অ্যাডমিন: "admin" নামে ঢুকলে পাসওয়ার্ড লাগে ---------- */
+  var ADMIN_HASH = '14678ff8d83fc4bc2ff56328b5d14c47ec23a66ac17d252181b56680e5ecb679';
+  function sha256(t) {
+    if (!(window.crypto && crypto.subtle)) return Promise.reject(new Error('no crypto'));
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
+  }
+  function renderAdminPw() {
+    var gate = $('pgate'); if (!gate) return;
+    gate.innerHTML = '<div class="plogin"><span class="pl-logo" aria-hidden="true">' + (document.querySelector('.logo') || {}).innerHTML + '</span>'
+      + '<h1>অ্যাডমিন লগইন</h1><p class="muted">অ্যাডমিন হিসেবে ঢুকতে পাসওয়ার্ড দিন।</p>'
+      + '<form id="apform" class="pform" autocomplete="off"><label class="sr" for="apw">পাসওয়ার্ড</label><input id="apw" type="password" placeholder="পাসওয়ার্ড" required><button class="btn pri" type="submit">ঢুকুন →</button></form>'
+      + '<button type="button" class="btn" data-apback="1">← সাধারণ ইউজার হিসেবে ঢুকুন</button></div>';
+    var inp = $('apw'); if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 30);
+  }
+  function adminLogin(pw) {
+    sha256(pw).then(function (h) {
+      if (h !== ADMIN_HASH) { U.toast('পাসওয়ার্ড ভুল'); var i = $('apw'); if (i) { i.value = ''; i.focus(); } return; }
+      ME = { id: 'admin', name: 'অ্যাডমিন', admin: true }; U.store.set('bcsn-profile', ME); P = blankP();
+      closeGate(); U.toast('অ্যাডমিন হিসেবে ঢুকেছেন'); if (location.hash === '#admin') route(); else location.hash = 'admin';
+    }, function () { U.toast('এই ব্রাউজারে পাসওয়ার্ড যাচাই করা যাচ্ছে না'); });
+  }
+  var AD = { q: '', open: null, users: null, loading: false, err: '' };
+  function localUsers() {
+    var out = {}, names = {};
+    (U.store.get('bcsn-known', []) || []).forEach(function (n) { names[hashId(n.toLowerCase())] = n; });
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i); if (!k || k.indexOf('bcsn-p-') !== 0) continue;
+        var id = k.slice(7), d = U.store.get(k, null); if (!d || id === 'admin') continue;
+        out[id] = { id: id, name: d.name || names[id] || '(নাম অজানা)', d: d, where: 'এই ব্রাউজার' };
+      }
+    } catch (e) {}
+    return out;
+  }
+  function loadUsers() {
+    AD.loading = true; AD.err = '';
+    var map = localUsers();
+    var done = function () { AD.loading = false; AD.users = Object.keys(map).map(function (k) { return map[k]; }); if (S.view === 'admin') renderAdmin(); };
+    if (!pdb) { AD.err = window.claude ? 'অনলাইন ডেটাবেস এখনো যুক্ত হয়নি — শুধু এই ব্রাউজারের ইউজার দেখানো হচ্ছে।' : 'এই সাইটে অনলাইন ডেটাবেস নেই — শুধু এই ব্রাউজারে যাঁরা ঢুকেছেন তাঁদের দেখা যাবে।'; done(); return; }
+    var tm = setTimeout(function () { tm = null; AD.err = 'অনলাইন ডেটা আনতে দেরি হচ্ছে — আপাতত এই ব্রাউজারের ইউজার দেখানো হচ্ছে।'; done(); }, 10000);
+    try {
+      pdb.collection('profiles').limit(1000).get().then(function (snap) {
+        if (!tm) return; clearTimeout(tm);
+        snap.docs.forEach(function (doc) {
+          var d = doc.data() || {}, id = doc.id, l = map[id];
+          if (l && (l.d.upd || 0) > (d.upd || 0)) { l.where = 'অনলাইন + এই ব্রাউজার'; return; }
+          map[id] = { id: id, name: d.name || (l && l.name) || '(নাম অজানা)', d: d, where: l ? 'অনলাইন + এই ব্রাউজার' : 'অনলাইন' };
+        });
+        done();
+      }, function () { if (!tm) return; clearTimeout(tm); AD.err = 'অনলাইন ডেটা পড়া যায়নি — শুধু এই ব্রাউজারের ইউজার দেখানো হচ্ছে।'; done(); });
+    } catch (e) { if (tm) clearTimeout(tm); done(); }
+  }
+  function ago(t) {
+    if (!t) return '—'; var m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return 'এইমাত্র'; if (m < 60) return bn(m) + ' মিনিট আগে'; var h = Math.round(m / 60); if (h < 24) return bn(h) + ' ঘণ্টা আগে';
+    var d = Math.round(h / 24); return bn(d) + ' দিন আগে';
+  }
+  function ustat(d) {
+    var done = 0, seen = 0, ok = 0, wr = 0, k; d = d || {};
+    for (k in (d.done || {})) if (byId[k]) done++;
+    for (k in (d.seen || {})) if (byId[k]) seen++;
+    for (k in (d.res || {})) { var r = d.res[k]; if (r) { ok += r.ok || 0; wr += r.wrong || 0; } }
+    var ex = (d.exams || []).slice().sort(function (a, b) { return b.at - a.at; });
+    return { done: done, seen: seen, acc: ok + wr ? Math.round(ok / (ok + wr) * 100) : null, nq: ok + wr, ex: ex, last: byId[d.last] };
+  }
+  function renderAdmin() {
+    if (!ME || !ME.admin) { location.hash = 'home'; return; }
+    if (!AD.users && !AD.loading) { loadUsers(); }
+    var head = '<header class="top"><div class="tl"><p class="crumb"><a href="#home">হোম</a> › অ্যাডমিন</p><h1>সব ইউজারের অগ্রগতি</h1></div>'
+      + '<div class="tr"><button type="button" class="btn" data-adact="reload">↻ নতুন করে আনুন</button><button type="button" class="btn" data-adact="logout">লগআউট</button></div></header>';
+    if (!AD.users) { $('main').innerHTML = head + '<div class="loading"><span class="sp"></span>ইউজারদের ডেটা আনা হচ্ছে…</div>'; return; }
+    var q = AD.q.trim().toLowerCase(), now = Date.now();
+    var list = AD.users.map(function (u) { u.s = ustat(u.d); return u; })
+      .filter(function (u) { return !q || String(u.name).toLowerCase().indexOf(q) > -1; })
+      .sort(function (a, b) { return (b.d.upd || 0) - (a.d.upd || 0); });
+    var today = AD.users.filter(function (u) { return now - (u.d.upd || 0) < 864e5; }).length;
+    var week = AD.users.filter(function (u) { return now - (u.d.upd || 0) < 7 * 864e5; }).length;
+    var tex = 0; AD.users.forEach(function (u) { tex += (u.d.exams || []).length; });
+    var rows = list.map(function (u) {
+      var s = u.s, le = s.ex[0], open = AD.open === u.id;
+      var h = '<button type="button" class="arow' + (open ? ' on' : '') + '" data-aduser="' + esc(u.id) + '" aria-expanded="' + open + '">'
+        + '<span class="an"><b>' + esc(u.name) + '</b><small>' + ago(u.d.upd) + ' · ' + esc(u.where) + '</small></span>'
+        + '<span class="ac"><small>পড়া শেষ</small><b>' + bn(s.done) + '</b></span>'
+        + '<span class="ac"><small>খোলা</small><b>' + bn(s.seen) + '</b></span>'
+        + '<span class="ac"><small>প্র্যাকটিস</small><b>' + (s.acc == null ? '—' : bn(s.acc) + '%') + '</b></span>'
+        + '<span class="ac"><small>মডেল টেস্ট</small><b>' + bn(s.ex.length) + (le ? ' · ' + bn(le.marks) + '/' + bn(le.n) : '') + '</b></span></button>';
+      if (open) {
+        var g = G.map(function (gr) {
+          var all = 0, dn = 0; topicsOf(gr.id).forEach(function (t) { subsOf(t.id).forEach(function (x) { all++; if ((u.d.done || {})[x.id]) dn++; }); });
+          var pc = all ? Math.round(dn / all * 100) : 0;
+          return '<div class="hrow"><span class="hn"><b>' + esc(gr.name) + '</b><small>' + bn(dn) + '/' + bn(all) + ' সাবটপিক</small></span><span class="hb"><i class="' + (pc >= 60 ? 'g' : pc >= 25 ? 'a' : 'r') + '" style="width:' + pc + '%"></i></span><span class="hp">' + bn(pc) + '%</span><span class="hc"></span></div>';
+        }).join('');
+        var ex = s.ex.slice(0, 10).map(function (e) {
+          var d = new Date(e.at); return '<li><b>' + esc(e.title) + '</b> — ' + bn(e.marks) + '/' + bn(e.n) + ' <small>(' + bn(e.ok) + ' সঠিক, ' + bn(e.wrong) + ' ভুল · ' + bn(d.getDate()) + '/' + bn(d.getMonth() + 1) + ')</small></li>';
+        }).join('');
+        var weak = Object.keys(u.d.res || {}).filter(function (k) { var r = u.d.res[k]; return byId[k] && r && r.ok + r.wrong > 0 && r.ok / (r.ok + r.wrong) < 0.5; }).slice(0, 8)
+          .map(function (k) { return '<span class="chip">' + esc(byId[k].name) + '</span>'; }).join('');
+        h += '<div class="adet"><p class="muted">শেষ পড়া: <b>' + (s.last ? esc(s.last.name) : '—') + '</b> · প্র্যাকটিসে মোট ' + bn(s.nq) + ' প্রশ্নের উত্তর</p>'
+          + '<div class="hist">' + g + '</div>'
+          + (ex ? '<h3 class="h3">মডেল টেস্ট (সর্বশেষ ১০টি)</h3><ul class="alist">' + ex + '</ul>' : '<p class="muted">এখনো কোনো মডেল টেস্ট দেননি।</p>')
+          + (weak ? '<h3 class="h3">দুর্বল সাবটপিক</h3><div class="chips">' + weak + '</div>' : '') + '</div>';
+      }
+      return h;
+    }).join('');
+    $('main').innerHTML = head + '<div class="res">'
+      + (AD.err ? '<div class="key warn"><span class="ki" aria-hidden="true">!</span><p>' + esc(AD.err) + '</p></div>' : '')
+      + '<div class="kpis"><div class="kpi"><small>মোট ইউজার</small><b>' + bn(AD.users.length) + '</b><span>নাম দিয়ে ঢুকেছেন</span></div>'
+      + '<div class="kpi"><small>সক্রিয়</small><b>' + bn(today) + '</b><span>গত ২৪ ঘণ্টায় · ৭ দিনে ' + bn(week) + '</span></div>'
+      + '<div class="kpi a"><small>মোট মডেল টেস্ট</small><b>' + bn(tex) + '</b><span>সব ইউজার মিলিয়ে</span></div></div>'
+      + '<label class="srch adsrch"><span class="sr">ইউজার খুঁজুন</span><input id="adq" type="search" placeholder="নাম দিয়ে খুঁজুন…" value="' + esc(AD.q) + '" autocomplete="off"></label>'
+      + '<section class="card"><div class="alist2">' + (rows || '<p class="muted">কোনো ইউজার পাওয়া যায়নি।</p>') + '</div></section></div>';
+  }
+
+  function enter(name) {
+    if (String(name || '').trim().toLowerCase() === 'admin') { renderAdminPw(); return; }
+    if (!login(name)) { U.toast('নাম লিখুন'); return; } closeGate(); U.toast('স্বাগতম, ' + ME.name + '!'); location.hash = P.last && byId[P.last] ? U.toHash(P.last) : 'home'; route(); }
+
+  /* ---------- আমার প্রোফাইল ---------- */
+  function renderProfile() {
+    if (!ME) return renderLogin();
+    var n = 0, seen = 0; ORDER.forEach(function (id) { if (P.done[id]) n++; if (P.seen[id]) seen++; });
+    var tOk = 0, tW = 0, np = 0; for (var k in P.res) if (byId[k]) { tOk += P.res[k].ok; tW += P.res[k].wrong; np++; }
+    var acc = tOk + tW ? Math.round(tOk / (tOk + tW) * 100) : 0, last = byId[P.last];
+    var h = '<header class="top"><div class="tl"><p class="crumb"><a href="#home">হোম</a> › আমার প্রোফাইল</p><h1>' + esc(ME.name) + '</h1></div>'
+      + '<div class="tr"><button type="button" class="btn danger" data-pact="logout">লগআউট</button><button type="button" class="btn" data-pact="switch">অন্য নামে ঢুকুন</button></div></header><div class="res">'
+      + '<div class="kpis"><div class="kpi"><small>পড়া শেষ</small><b>' + bn(n) + '/' + bn(ORDER.length) + '</b><span>সাবটপিক</span></div>'
+      + '<div class="kpi"><small>খোলা হয়েছে</small><b>' + bn(seen) + '</b><span>সাবটপিক</span></div>'
+      + '<div class="kpi a"><small>প্র্যাকটিস</small><b>' + bn(np) + '</b><span>সাবটপিক · নির্ভুলতা ' + bn(acc) + '%</span></div></div>'
+      + (last ? '<a class="cont pcont" href="#' + U.toHash(last.id) + '"><span><small>যেখানে থেমেছিলেন</small><b>' + esc(last.name) + '</b></span><span class="go">পড়ুন →</span></a>' : '')
+      + '<section class="card"><div class="ch"><h2>বিষয় অনুযায়ী অগ্রগতি</h2></div><div class="hist">' + G.map(function (g) {
+        var all = 0, dn = 0, sn = 0, first = null;
+        topicsOf(g.id).forEach(function (t) { subsOf(t.id).forEach(function (s) { all++; if (P.done[s.id]) dn++; else if (P.seen[s.id]) sn++; if (!first && !P.done[s.id]) first = s.id; }); });
+        var pc = all ? Math.round(dn / all * 100) : 0, c = pc >= 80 ? 'g' : pc >= 30 ? 'a' : 'r';
+        return '<a class="hrow" href="#' + (first ? U.toHash(first) : 'home') + '"><span class="hn"><b>' + esc(g.name) + '</b><small>' + bn(dn) + ' শেষ · ' + bn(sn) + ' চলমান · মোট ' + bn(all) + '</small></span>'
+          + '<span class="hb"><i class="' + c + '" style="width:' + pc + '%"></i></span><span class="hp ' + c + '">' + bn(pc) + '%</span><span class="hc"></span></a>';
+      }).join('') + '</div></section>'
+      + '<p class="fine">অগ্রগতি “' + esc(ME.name) + '” নামে ' + (window.claude ? 'এই ব্রাউজারে ও অনলাইনে জমা থাকে। অন্য ডিভাইসে একই নাম দিয়ে ঢুকলে সব ফিরে পাবেন।' : 'এই ব্রাউজারে জমা থাকে।') + '</p>'
+      + '<button type="button" class="btn danger xlogout" data-pact="logout">লগআউট</button><p class="fine">লগআউট করলে অগ্রগতি মুছে যায় না — একই নামে আবার ঢুকলে সব ফিরে পাবেন।</p></div>';
+    $('main').innerHTML = h;
+  }
+
+  /* ---------- মডেল টেস্ট (OMR) ---------- */
+  var ENG_GR = ['t_eparts', 't_earticle', 't_etense', 't_esva', 't_evoice', 't_enarr', 't_eprep', 't_eclause', 't_etrans', 't_ecorr', 't_evocab', 't_eidiom'];
+  var MATH = ['t_marith', 't_malg', 't_mgeo', 't_mapt'];
+  /* প্রতিটি অংশ: [নাম, টপিকগুলো, প্রশ্নসংখ্যা (পূর্ণাঙ্গ পরীক্ষায়)] */
+  var BCS200 = [
+    ['বাংলা ভাষা', ['t_bbyakaran', 't_bbanan', 't_bshobdo'], 15], ['বাংলা সাহিত্য', ['t_bsah1', 't_bsah2'], 20],
+    ['English Language', ENG_GR, 20], ['English Literature', ['t_elit'], 15],
+    ['বাংলাদেশ বিষয়াবলি', ['t_bd_anc', 't_bd_brit', 't_bd_pak', 't_mukti', 't_bd_post', 't_sangbidhan', 't_bd_admin', 't_bdgeo', 't_bdeco', 't_bdhist', 't_bd_misc', 't_curnat'], 30],
+    ['আন্তর্জাতিক বিষয়াবলি', ['t_asean', 't_saarc', 't_un', 't_eu', 't_nato', 't_oic', 't_wto', 't_imfwb', 't_brics', 't_blocs', 't_unorg', 't_intl_org', 't_world_hist', 't_countries', 't_curint'], 20],
+    ['ভূগোল ও দুর্যোগ', ['t_geo_phys', 't_geo_world', 't_env', 't_disaster'], 10],
+    ['সাধারণ বিজ্ঞান', ['t_gensci', 't_energy'], 15], ['কম্পিউটার ও ICT', ['t_ict'], 15],
+    ['গাণিতিক যুক্তি', MATH, 15], ['মানসিক দক্ষতা', ['t_mmental'], 15],
+    ['নৈতিকতা ও সুশাসন', ['t_eth_val', 't_eth_gov'], 10]
+  ];
+  var PRESETS = [
+    { id: 'bcs200', name: 'পূর্ণাঙ্গ বিসিএস প্রিলি', sub: '২০০ প্রশ্ন · ১২০ মিনিট · বিসিএস সিলেবাসের নম্বর-বণ্টন', parts: BCS200, scale: 1, full: true },
+    { id: 'bcs100', name: 'হাফ মডেল টেস্ট', sub: '১০০ প্রশ্ন · ৬০ মিনিট · একই বণ্টনের অর্ধেক', parts: BCS200, scale: 0.5, full: true },
+    { id: 'bsah', name: 'বাংলা সাহিত্য', tids: ['t_bsah1', 't_bsah2'] },
+    { id: 'bbyak', name: 'বাংলা ব্যাকরণ', tids: ['t_bbyakaran', 't_bbanan', 't_bshobdo'] },
+    { id: 'elit', name: 'English Literature', tids: ['t_elit'] },
+    { id: 'egram', name: 'English Grammar & Vocabulary', tids: ENG_GR },
+    { id: 'pastmix', name: 'বিগত বিসিএসের আসল প্রশ্ন (মিশ্র)', tids: ['t_past_bcs'], past: true },
+    { id: 'bd', name: 'বাংলাদেশ বিষয়াবলি', g: 'g_bd' }, { id: 'intl', name: 'আন্তর্জাতিক বিষয়াবলি', g: 'g_intl' },
+    { id: 'geo', name: 'ভূগোল, পরিবেশ ও দুর্যোগ', g: 'g_geo' }, { id: 'sci', name: 'সাধারণ বিজ্ঞান', tids: ['t_gensci', 't_energy'] },
+    { id: 'ict', name: 'কম্পিউটার ও ICT', tids: ['t_ict'] }, { id: 'math', name: 'গাণিতিক যুক্তি', tids: MATH },
+    { id: 'mental', name: 'মানসিক দক্ষতা', tids: ['t_mmental'] }, { id: 'eth', name: 'নৈতিকতা ও সুশাসন', g: 'g_ethics' },
+    { id: 'law', name: 'আইন', g: 'g_law' }, { id: 'bank', name: 'ব্যাংকিং ও অর্থনীতি', g: 'g_bank' },
+    { id: 'cur', name: 'সাম্প্রতিক ঘটনাবলি', g: 'g_current' }, { id: 'sport', name: 'খেলাধুলা ও পুরস্কার', g: 'g_sports' }
+  ];
+  /* প্রতিটি বিগত প্রশ্নপত্র = একটি পূর্ণ পরীক্ষা, প্রশ্নপত্রের ক্রমে */
+  subsOf('t_past_bcs').forEach(function (s) { PRESETS.push({ id: 'pp_' + s.id, name: s.name, sids: [s.id], tids: ['t_past_bcs'], paper: true, n: s.nq || 0 }); });
+  function presetTids(p) {
+    if (p.parts) { var a = []; p.parts.forEach(function (x) { a = a.concat(x[1]); }); return a; }
+    if (p.g) return topicsOf(p.g).map(function (t) { return t.id; });
+    return p.tids.filter(function (t) { return topicOf[t]; });
+  }
+  function poolCount(tids) { var n = 0; tids.forEach(function (t) { subsOf(t).forEach(function (s) { n += s.nq || 0; }); }); return n; }
+  var EX = U.store.get('bcsn-exam', null), EXR = null, exTimer = null;
+  var XS = { pick: 'bcs200', n: 50, neg: true, strict: true, omr: false, rf: 'w' };
+  function exSave() { U.store.set('bcsn-exam', EX); }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function mcqsOf(tids) {
+    var out = [];
+    tids.forEach(function (tid) { subsOf(tid).forEach(function (s) {
+      var b = BODY[s.id]; if (!b) return;
+      (b.questions || []).forEach(function (o) { if (o.opts && o.opts.length >= 2 && o.opts.indexOf(o.a) > -1) out.push({ o: o, sid: s.id }); });
+    }); });
+    return out;
+  }
+  /* স্মার্ট বাছাই: আসল বিগত প্রশ্ন ~অর্ধেক, আগে না-আসা প্রশ্ন আগে, আগের ভুল ও দুর্বল সাবটপিক বেশি,
+     আর এক সাবটপিক থেকে বেশি নয় — যাতে পুরো সিলেবাস ছড়িয়ে আসে */
+  function qkey(o) { return hashId(String(o.q || '') + '|' + String(o.a || '')); }
+  function xmem(kind) { return ME ? U.store.get('bcsn-x' + kind + '-' + ME.id, {}) : {}; }
+  function xmemSet(kind, m, cap) {
+    if (!ME) return; var ks = Object.keys(m);
+    if (ks.length > cap) { ks.sort(function (a, b) { return m[a] - m[b]; }); ks.slice(0, ks.length - cap).forEach(function (k) { delete m[k]; }); }
+    U.store.set('bcsn-x' + kind + '-' + ME.id, m);
+  }
+  function smartPick(pool, k) {
+    if (pool.length <= k) return shuffle(pool.slice());
+    var seen = xmem('seen'), wrong = xmem('wrong');
+    pool.forEach(function (c) {
+      var key = qkey(c.o), w = 1;
+      if (c.o.src) w *= 2.2;                 // আসল বিগত পরীক্ষার প্রশ্ন
+      if (!seen[key]) w *= 3; else w *= 1 / (1 + Math.max(0, 10 - (Date.now() - seen[key]) / 864e5) / 5);
+      if (wrong[key]) w *= 2.5;              // আগের মডেল টেস্টে ভুল করেছিলেন
+      if (status(c.sid) === 'weak') w *= 1.6;
+      c.r = Math.pow(Math.random(), 1 / w);   // ওজনযুক্ত এলোমেলো (Efraimidis–Spirakis)
+    });
+    pool.sort(function (a, b) { return b.r - a.r; });
+    var nsub = {}, subs = 0; pool.forEach(function (c) { if (!nsub[c.sid]) { nsub[c.sid] = 1; subs++; } });
+    var cap = Math.max(2, Math.ceil(k / Math.max(1, subs)) + 1), cnt = {}, out = [], rest = [];
+    pool.forEach(function (c) {
+      if (out.length >= k) return;
+      if ((cnt[c.sid] || 0) < cap) { cnt[c.sid] = (cnt[c.sid] || 0) + 1; out.push(c); } else rest.push(c);
+    });
+    for (var i = 0; out.length < k && i < rest.length; i++) out.push(rest[i]);
+    return shuffle(out);
+  }
+  function startExam() {
+    var p = PRESETS.filter(function (x) { return x.id === XS.pick; })[0]; if (!p) return;
+    var tids = presetTids(p);
+    $('main').innerHTML = '<div class="state"><span class="sp"></span><h3>প্রশ্নপত্র তৈরি হচ্ছে…</h3><p>প্রশ্নব্যাংক থেকে এলোমেলোভাবে প্রশ্ন বাছাই করা হচ্ছে।</p></div>';
+    Promise.all(tids.map(function (t) { return loadTopic(t).catch(function () {}); })).then(function () {
+      var qs = [], secs = [];
+      if (p.sids) {
+        p.sids.forEach(function (sid) { ((BODY[sid] || {}).questions || []).forEach(function (o) { if (o.opts && o.opts.indexOf(o.a) > -1) qs.push({ o: o, sid: sid, part: (byId[sid] || {}).name || '' }); }); });
+      } else if (p.parts) {
+        p.parts.forEach(function (x) {
+          var k = Math.round(x[2] * p.scale), pool = smartPick(mcqsOf(x[1]), k);
+          pool.forEach(function (q) { q.part = x[0]; qs.push(q); });
+          secs.push([x[0], pool.length]);
+        });
+      } else {
+        qs = smartPick(mcqsOf(tids), XS.n);
+        qs.forEach(function (q) { q.part = p.past ? 'বিগত বিসিএসের প্রশ্ন' : topicOf[byId[q.sid].topicId].name; });
+      }
+      if (!qs.length) { $('main').innerHTML = '<div class="state"><h3>প্রশ্ন পাওয়া যায়নি</h3><p>ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p><a class="btn" href="#exam">ফিরে যান</a></div>'; return; }
+      if (!p.sids) { var sm = xmem('seen'), now = Date.now(); qs.forEach(function (q) { sm[qkey(q.o)] = now; }); xmemSet('seen', sm, 6000); }
+      EX = { title: p.name, full: !!(p.full || p.paper), qs: qs.map(function (q) { return { q: q.o.q, opts: q.o.opts, a: q.o.a, ex: q.o.ex || '', note: q.o.note || '', tag: q.o.tag || '', src: q.o.src || '', sid: q.sid, part: q.part }; }),
+        secs: secs, ans: {}, start: Date.now(), dur: Math.round(qs.length * 36), neg: XS.neg, strict: XS.strict };
+      exSave(); XS.omr = false; renderExam(); window.scrollTo(0, 0); topMain();
+    });
+  }
+  function bubHtml() { var n = EX.qs.length, c = Math.min(20, n), f = Math.floor(answered() / n * c), h = ''; for (var i = 0; i < c; i++) h += '<u' + (i < f ? ' class="f"' : '') + '></u>'; return h; }
+  function cntHtml() { return '<span class="xn">' + bn(answered()) + '</span><span class="xd">/' + bn(EX.qs.length) + '</span>'; }
+  function pctTxt() { return bn(Math.round(answered() / EX.qs.length * 100)) + '% সম্পন্ন'; }
+  function exLeft() { return EX ? Math.max(0, Math.round(EX.dur - (Date.now() - EX.start) / 1000)) : 0; }
+  function clock(s) { var m = Math.floor(s / 60); return bn(m) + ':' + bn(String(s % 60).padStart(2, '0')); }
+  function tick() {
+    clearInterval(exTimer); exTimer = null;
+    if (!EX || S.view !== 'exam') return;
+    exTimer = setInterval(function () {
+      if (!EX || S.view !== 'exam') { clearInterval(exTimer); return; }
+      var l = exLeft(), el = $('extime'); if (el) { el.textContent = clock(l); var rg = $('exring'); if (rg) { rg.classList.toggle('low', l <= 300); var a = $('exarc'); if (a) a.setAttribute('stroke-dashoffset', ((1 - l / EX.dur) * 2 * Math.PI * 22).toFixed(1)); var tp = $('extip'); if (tp) tp.setAttribute('transform', 'rotate(' + (l / EX.dur * 360).toFixed(1) + ' 32 32)'); } var e2 = $('extime2'); if (e2) e2.textContent = clock(l); }
+      if (l <= 0) { clearInterval(exTimer); savingThenSubmit(true); }
+    }, 1000);
+  }
+  function bubbles(n, cls) {
+    var q = EX.qs[n], a = EX.ans[n];
+    return '<div class="' + cls + '" role="group" aria-label="প্রশ্ন ' + bn(n + 1) + '-এর উত্তর">' + q.opts.map(function (op, k) {
+      return '<button type="button" class="bub' + (a === k ? ' on' : '') + '" data-bq="' + n + '" data-bo="' + k + '" aria-pressed="' + (a === k) + '" aria-label="' + (R.LET[k] || '') + '">' + (R.LET[k] || '') + '</button>';
+    }).join('') + '</div>';
+  }
+  function omrSheet() {
+    var cols = [], per = 25;
+    for (var c = 0; c < EX.qs.length; c += per) {
+      var rows = '';
+      for (var n = c; n < Math.min(c + per, EX.qs.length); n++) rows += '<div class="orow' + (EX.ans[n] !== undefined ? ' done' : '') + '"><a href="#exam" data-jq="' + n + '" class="onum">' + bn(n + 1) + '</a>' + bubbles(n, 'obub') + '</div>';
+      cols.push('<div class="ocol">' + rows + '</div>');
+    }
+    return '<div class="omrh"><b>OMR উত্তরপত্র</b><small>' + esc(ME ? ME.name : '') + ' · ' + esc(EX.title) + '</small></div><div class="ogrid">' + cols.join('') + '</div>'
+      + '<p class="ohint">' + (EX.strict ? 'আসল OMR-এর মতো — একবার বৃত্ত ভরাট করলে আর বদলানো যাবে না।' : 'উত্তর বদলাতে অন্য বৃত্তে চাপুন; একই বৃত্তে আবার চাপলে মুছে যাবে।') + '</p>';
+  }
+  function answered() { var n = 0; for (var k in EX.ans) n++; return n; }
+  function renderExam() {
+    if (!EX) return renderExamSetup();
+    if (exLeft() <= 0) return submitExam(true);
+    var last = '';
+    var paper = EX.qs.map(function (q, n) {
+      var head = q.part !== last ? '<h3 class="xsec">' + esc(q.part) + '</h3>' : ''; last = q.part;
+      return head + '<article class="xq" id="xq' + n + '"><p class="xqt"><b>' + bn(n + 1) + '.</b> ' + U.inl(q.q) + '</p><ol class="xop">'
+        + q.opts.map(function (op, k) { return '<li><span>(' + (R.LET[k] || '') + ')</span> ' + U.inl(op) + '</li>'; }).join('') + '</ol>' + bubbles(n, 'ibub') + '</article>';
+    }).join('');
+    var RC = 2 * Math.PI * 22;
+    $('main').innerHTML = '<header class="exbar2" id="exbar"><div class="xb-top"><a class="xb-x" href="#home" aria-label="পরীক্ষা থেকে বের হন (পরীক্ষা চলতে থাকবে)">✕</a>'
+      + '<div class="xb-t"><small><span class="live" aria-hidden="true"><i></i></span>LIVE · মডেল টেস্ট চলছে</small><b>' + esc(EX.title) + '</b></div>'
+      + '<button type="button" class="xb-submit" data-xact="submit"><span>জমা দিন</span></button></div>'
+      + '<div class="xb-row x6"><div class="x6-tm" id="exring" role="timer" aria-label="সময় বাকি"><b id="extime">' + clock(exLeft()) + '</b></div>'
+      + '<div class="x6-om"><div class="x6-l"><span>উত্তর দিয়েছেন</span><b id="excnt">' + bn(answered()) + '/' + bn(EX.qs.length) + '</b></div>'
+      + '<div class="x6-bb" id="exbb" aria-hidden="true">' + bubHtml() + '</div></div></div></header>'
+      + '<div class="xinfo">মোট ' + bn(EX.qs.length) + ' প্রশ্ন · প্রতিটি ১ নম্বর' + (EX.neg ? ' · ভুল উত্তরে −০.৫' : ' · নেগেটিভ মার্ক নেই') + ' · সময় ' + bn(Math.round(EX.dur / 60)) + ' মিনিট</div>'
+      + '<div class="xwrap"><section class="paper">' + paper + '<div class="xend"><button type="button" class="btn pri" data-xact="submit">উত্তরপত্র জমা দিন</button></div></section>'
+      + '<aside class="omr' + (XS.omr ? ' open' : '') + '" id="omr"><div class="omrbar"><button type="button" class="qclose" data-xact="omr-close">← প্রশ্নপত্রে ফিরুন</button></div>' + omrSheet() + '</aside></div>'
+      + '<button type="button" class="qfab xfab" data-xact="omr-open"><span>OMR শিট</span><b id="exfab">' + bn(answered()) + '/' + bn(EX.qs.length) + '</b></button>'
+      + '<div class="xconfirm" id="xconfirm" hidden></div>';
+    document.documentElement.classList.toggle('omropen', XS.omr);
+    document.documentElement.classList.add('inexam');
+    (function () { var a = $('exarc'), l = exLeft(); if (a) a.setAttribute('stroke-dashoffset', ((1 - l / EX.dur) * 2 * Math.PI * 22).toFixed(1)); var tp = $('extip'); if (tp) tp.setAttribute('transform', 'rotate(' + (l / EX.dur * 360).toFixed(1) + ' 32 32)'); var rg = $('exring'); if (rg) rg.classList.toggle('low', l <= 300); })();
+    tick();
+  }
+  function fill(n, k) {
+    if (!EX) return;
+    var cur = EX.ans[n];
+    if (cur !== undefined && EX.strict) { U.toast('এই প্রশ্নের বৃত্ত আগেই ভরাট করা হয়েছে'); return; }
+    if (cur === k) delete EX.ans[n]; else EX.ans[n] = k;
+    exSave();
+    [].forEach.call(document.querySelectorAll('[data-bq="' + n + '"]'), function (b) {
+      var on = EX.ans[n] === +b.getAttribute('data-bo'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    });
+    var row = document.querySelector('.orow [data-jq="' + n + '"]'); if (row) row.parentNode.classList.toggle('done', EX.ans[n] !== undefined);
+    var t = bn(answered()) + '/' + bn(EX.qs.length); if ($('excnt')) $('excnt').textContent = t; if ($('exbb')) $('exbb').innerHTML = bubHtml(); if ($('exfab')) $('exfab').textContent = t;
+    if ($('expct')) $('expct').textContent = pctTxt();
+    if ($('exprog')) $('exprog').style.width = (answered() / EX.qs.length * 100) + '%';
+  }
+  function askSubmit() {
+    var box = $('xconfirm'), an = answered(), left = EX.qs.length - an;
+    box.innerHTML = '<div class="xcbox xc2" role="dialog" aria-modal="true" aria-labelledby="xcT"><span class="xc-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>'
+      + '<h3 id="xcT">উত্তরপত্র জমা দেবেন?</h3>'
+      + '<div class="xc-st"><span><b>' + bn(an) + '</b>উত্তর দিয়েছেন</span><span class="' + (left ? 'w' : '') + '"><b>' + bn(left) + '</b>ফাঁকা</span><span><b>' + clock(exLeft()) + '</b>সময় বাকি</span></div>'
+      + '<p>জমা দেওয়ার পর আর উত্তর বদলানো যাবে না।</p>'
+      + '<div class="xcb"><button type="button" class="btn" data-xact="cancel">আরও দেখি</button><button type="button" class="btn pri" data-xact="final">জমা দিন</button></div></div>';
+    box.hidden = false;
+    var f = box.querySelector('[data-xact="final"]'); if (f) f.focus();
+  }
+  /* formreleaf-এর injury সেভের মতো: আগে "জমা হচ্ছে" কার্ড, তারপর ✓ টোস্ট */
+  var XSAVING = false;
+  function savingThenSubmit(auto) {
+    if (XSAVING || !EX) return; XSAVING = true;
+    var c = $('xconfirm'); if (c) c.hidden = true;
+    clearInterval(exTimer);
+    var ov = document.createElement('div'); ov.className = 'xsaving'; ov.id = 'xsaving'; ov.setAttribute('role', 'status'); ov.setAttribute('aria-live', 'polite');
+    ov.innerHTML = '<div class="xsaving-card"><span class="xspin" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>'
+      + '<div class="xsaving-t">' + (auto ? 'সময় শেষ — উত্তরপত্র জমা হচ্ছে' : 'উত্তরপত্র জমা হচ্ছে') + '</div><div class="xsaving-s">অনুগ্রহ করে পাতাটি খোলা রাখুন।</div><div class="xsaving-bar"><span></span></div></div>';
+    document.body.appendChild(ov);
+    setTimeout(function () {
+      submitExam(!!auto, true);
+      setTimeout(function () {
+        ov.classList.add('out'); setTimeout(function () { ov.remove(); }, 250); XSAVING = false;
+        if (EXR) examToast(auto ? 'সময় শেষ — উত্তরপত্র জমা হয়েছে' : 'উত্তরপত্র জমা হয়েছে', 'প্রাপ্ত নম্বর ' + bn(EXR.marks) + ' / ' + bn(EXR.n) + ' · ' + bn(EXR.ok) + ' সঠিক, ' + bn(EXR.wrong) + ' ভুল');
+      }, 150);
+    }, 1300);
+  }
+  function examToast(title, sub) {
+    var wrap = $('xtoasts'); if (!wrap) { wrap = document.createElement('div'); wrap.id = 'xtoasts'; wrap.className = 'xtoasts'; wrap.setAttribute('aria-live', 'polite'); document.body.appendChild(wrap); }
+    var t = document.createElement('div'); t.className = 'xtoast';
+    t.innerHTML = '<span class="xt-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span><span class="xt-tx"><b></b><small></small></span>';
+    t.querySelector('b').textContent = title; t.querySelector('small').textContent = sub || '';
+    wrap.appendChild(t);
+    var gone = false; function dismiss() { if (gone) return; gone = true; t.classList.add('out'); setTimeout(function () { t.remove(); }, 350); }
+    var tm = setTimeout(dismiss, 4000); t.addEventListener('click', function () { clearTimeout(tm); dismiss(); });
+  }
+  function submitExam(auto, quiet) {
+    if (!EX) return;
+    clearInterval(exTimer);
+    var ok = 0, wrong = 0, by = {};
+    EX.qs.forEach(function (q, n) {
+      var p = EX.ans[n], b = by[q.part] || (by[q.part] = { ok: 0, wrong: 0, n: 0 }); b.n++;
+      if (p === undefined) return;
+      if (q.opts[p] === q.a) { ok++; b.ok++; } else { wrong++; b.wrong++; }
+    });
+    var wm = xmem('wrong'), now = Date.now();
+    EX.qs.forEach(function (q, n) { var p = EX.ans[n], key = qkey(q); if (p === undefined) return; if (q.opts[p] === q.a) delete wm[key]; else wm[key] = now; });
+    xmemSet('wrong', wm, 3000);
+    var secs = Math.min(EX.dur, Math.round((Date.now() - EX.start) / 1000));
+    EXR = { title: EX.title, qs: EX.qs, ans: EX.ans, neg: EX.neg, ok: ok, wrong: wrong, n: EX.qs.length, by: by, secs: secs, at: Date.now(),
+      marks: ok - (EX.neg ? wrong * 0.5 : 0), auto: !!auto };
+    U.store.set('bcsn-exam-last', EXR);
+    (P.exams = P.exams || []).unshift({ title: EXR.title, n: EXR.n, ok: ok, wrong: wrong, marks: EXR.marks, secs: secs, at: EXR.at });
+    P.exams = P.exams.slice(0, 30); save();
+    EX = null; exSave(); XS.omr = false; document.documentElement.classList.remove('omropen', 'inexam');
+    if (auto && !quiet) U.toast('সময় শেষ — উত্তরপত্র জমা হয়েছে');
+    if (location.hash === '#exam-result') route(); else location.hash = 'exam-result';
+  }
+  function renderExamResult() {
+    var r = EXR || (EXR = U.store.get('bcsn-exam-last', null));
+    if (!r) { location.hash = 'exam'; return; }
+    var acc = r.ok + r.wrong ? Math.round(r.ok / (r.ok + r.wrong) * 100) : 0, skip = r.n - r.ok - r.wrong;
+    var parts = Object.keys(r.by).map(function (k) {
+      var b = r.by[k], m = b.ok - (r.neg ? b.wrong * 0.5 : 0), p = b.n ? Math.round(Math.max(0, m) / b.n * 100) : 0, c = p >= 70 ? 'g' : p >= 45 ? 'a' : 'r';
+      return '<div class="hrow"><span class="hn"><b>' + esc(k) + '</b><small>' + bn(b.ok) + ' সঠিক · ' + bn(b.wrong) + ' ভুল · ' + bn(b.n - b.ok - b.wrong) + ' ফাঁকা</small></span><span class="hb"><i class="' + c + '" style="width:' + p + '%"></i></span><span class="hp ' + c + '">' + bn(m) + '</span><span class="hc">/' + bn(b.n) + '</span></div>';
+    }).join('');
+    var sheet = r.qs.map(function (q, n) {
+      var p = r.ans[n], ai = q.opts.indexOf(q.a);
+      return '<div class="orow"><span class="onum">' + bn(n + 1) + '</span><div class="obub">' + q.opts.map(function (op, k) {
+        var c = k === ai ? (p === k ? ' on ok' : ' key') : (p === k ? ' on bad' : '');
+        return '<span class="bub' + c + '">' + (R.LET[k] || '') + '</span>';
+      }).join('') + '</div></div>';
+    });
+    var cols = []; for (var i = 0; i < sheet.length; i += 25) cols.push('<div class="ocol">' + sheet.slice(i, i + 25).join('') + '</div>');
+    var RF = [['ভুল', 'w'], ['ফাঁকা', 's'], ['সব', 'a']];
+    var list = r.qs.map(function (q, n) { return { q: q, n: n, p: r.ans[n] }; }).filter(function (x) {
+      var st = x.p === undefined ? 's' : x.q.opts[x.p] === x.q.a ? 'r' : 'w';
+      return XS.rf === 'a' || XS.rf === st;
+    });
+    var msg = r.marks >= r.n * 0.6 ? 'চমৎকার! কাট-মার্কের ওপরে আছেন।' : r.marks >= r.n * 0.45 ? 'ভালো — আরেকটু হলেই নিরাপদ।' : 'দুর্বল অংশগুলোর নোট আবার পড়ে নিন।';
+    $('main').innerHTML = '<header class="top"><div class="tl"><p class="crumb"><a href="#exam">← মডেল টেস্ট</a></p><h1>ফলাফল · ' + esc(r.title) + '</h1></div></header><div class="res">'
+      + '<section class="rhero"><div class="xbig"><b>' + bn(r.marks) + '</b><small>' + bn(r.n) + ' নম্বরের মধ্যে</small></div><div><p class="rk">' + (r.auto ? 'সময় শেষে স্বয়ংক্রিয়ভাবে জমা' : 'উত্তরপত্র জমা হয়েছে') + '</p><h2>' + msg + '</h2><div class="pills">'
+      + '<span>✓ ' + bn(r.ok) + ' সঠিক</span><span>✕ ' + bn(r.wrong) + ' ভুল' + (r.neg ? ' (−' + bn(r.wrong * 0.5) + ')' : '') + '</span><span>○ ' + bn(skip) + ' ফাঁকা</span><span>সময় ' + clock(r.secs) + '</span></div></div></section>'
+      + '<div class="kpis"><div class="kpi"><small>নির্ভুলতা</small><b>' + bn(acc) + '%</b><span>যতগুলোর উত্তর দিয়েছেন</span></div><div class="kpi"><small>প্রতি প্রশ্নে গড়</small><b>' + bn(r.ok + r.wrong ? Math.round(r.secs / (r.ok + r.wrong)) : 0) + ' সে.</b><span>বিসিএসে লক্ষ্য ৩৬ সে.</span></div></div>'
+      + '<section class="card"><div class="ch"><h2>অংশভিত্তিক নম্বর</h2></div><div class="hist">' + parts + '</div></section>'
+      + '<section class="card"><div class="ch"><h2>আপনার OMR — সঠিক উত্তরসহ</h2></div><p class="ohint">সবুজ ভরাট = সঠিক · লাল ভরাট = ভুল · সবুজ রিং = সঠিক উত্তর (যেটা দাগাননি)</p><div class="ogrid res-o">' + cols.join('') + '</div></section>'
+      + '<div class="ra"><a class="btn pri" href="#exam" data-xact="again">নতুন মডেল টেস্ট</a></div>'
+      + '<div class="ch"><h2 class="h2">প্রশ্ন ও ব্যাখ্যা</h2><div class="seg" role="group" aria-label="ফিল্টার">' + RF.map(function (f) { return '<button type="button" data-rf="' + f[1] + '" aria-pressed="' + (XS.rf === f[1]) + '">' + f[0] + '</button>'; }).join('') + '</div></div>'
+      + '<div class="wq">' + (list.map(function (x) { return R.q(x.q, x.n, x.p === undefined ? 'read' : 'prac', x.p); }).join('') || '<p class="muted">এই তালিকায় কোনো প্রশ্ন নেই।</p>') + '</div></div>';
+  }
+  function renderExamSetup() {
+    var card = function (p) {
+      var tids = presetTids(p), n = poolCount(tids), on = XS.pick === p.id;
+      var sub = p.sub ? esc(p.sub) : p.paper ? bn(p.n) + ' প্রশ্ন · ' + bn(Math.round(p.n * 0.6)) + ' মিনিট · আসল প্রশ্নপত্র' : 'প্রশ্নব্যাংকে ' + bn(n.toLocaleString('en-IN')) + 'টি প্রশ্ন';
+      return '<button type="button" class="xcard' + (p.full ? ' full' : '') + (p.paper ? ' ppr' : '') + (on ? ' on' : '') + '" data-xpick="' + p.id + '" aria-pressed="' + on + '"><b>' + esc(p.name) + '</b><small>' + sub + '</small></button>';
+    };
+    var cards = PRESETS.filter(function (p) { return !p.paper; }).map(card).join('');
+    var papers = PRESETS.filter(function (p) { return p.paper; }).map(card).join('');
+    var p = PRESETS.filter(function (x) { return x.id === XS.pick; })[0] || PRESETS[0];
+    var hist = (P.exams || []).slice(0, 8).map(function (e) {
+      var pc = Math.round(Math.max(0, e.marks) / e.n * 100), c = pc >= 60 ? 'g' : pc >= 45 ? 'a' : 'r', d = new Date(e.at);
+      return '<div class="hrow"><span class="hn"><b>' + esc(e.title) + '</b><small>' + bn(d.getDate()) + '/' + bn(d.getMonth() + 1) + ' · ' + bn(e.ok) + ' সঠিক · ' + bn(e.wrong) + ' ভুল</small></span><span class="hb"><i class="' + c + '" style="width:' + pc + '%"></i></span><span class="hp ' + c + '">' + bn(e.marks) + '</span><span class="hc">/' + bn(e.n) + '</span></div>';
+    }).join('');
+    $('main').innerHTML = '<header class="top"><div class="tl"><p class="crumb"><a href="#home">হোম</a> › মডেল টেস্ট</p><h1>মডেল টেস্ট</h1></div></header><div class="res">'
+      + (EX ? '<a class="cont pcont" href="#exam" data-xact="resume"><span><small>চলমান পরীক্ষা · ' + clock(exLeft()) + ' বাকি</small><b>' + esc(EX.title) + '</b></span><span class="go">চালিয়ে যান →</span></a>' : '')
+      + '<p class="muted">বিষয় বেছে নিন — প্রতিবার নতুন প্রশ্নপত্র তৈরি হবে; উত্তর দেবেন OMR শিটের বৃত্ত ভরাট করে, ঠিক বিসিএস পরীক্ষার মতো।</p>'
+      + '<p class="xhow">প্রশ্ন বাছাই: আসল বিগত বিসিএস প্রশ্ন বেশি · আগের টেস্টে আসেনি এমন প্রশ্ন আগে · আগে ভুল করা প্রশ্ন আবার আসবে · দুর্বল সাবটপিক থেকে একটু বেশি · এক সাবটপিক থেকে বেশি নয়, যাতে পুরো সিলেবাস ছড়িয়ে আসে।</p>'
+      + '<div class="xcards">' + cards + '</div>'
+      + (papers ? '<h2 class="h2">বিগত বিসিএস প্রশ্নপত্র — আসল প্রশ্নে পূর্ণ পরীক্ষা</h2><div class="xcards">' + papers + '</div>' : '')
+      + '<section class="card xset"><div class="xrow">' + (p.full || p.paper ? '<span class="muted">' + (p.paper ? 'পুরো প্রশ্নপত্র, প্রশ্নপত্রের ক্রমে · সময় প্রতি প্রশ্নে ৩৬ সেকেন্ড' : 'প্রশ্নসংখ্যা ও সময় বিসিএসের নিয়মে নির্দিষ্ট।') + '</span>' : '<span class="xl">প্রশ্নসংখ্যা</span><div class="seg" role="group" aria-label="প্রশ্নসংখ্যা">' + [25, 50, 100].map(function (n) { return '<button type="button" data-xn="' + n + '" aria-pressed="' + (XS.n === n) + '">' + bn(n) + '</button>'; }).join('') + '</div><span class="muted">সময় ' + bn(Math.round(XS.n * 0.6)) + ' মিনিট</span>') + '</div>'
+      + '<label class="xchk"><input type="checkbox" data-xopt="neg"' + (XS.neg ? ' checked' : '') + '> ভুল উত্তরে ০.৫ নম্বর কাটা যাবে</label>'
+      + '<label class="xchk"><input type="checkbox" data-xopt="strict"' + (XS.strict ? ' checked' : '') + '> আসল OMR-এর মতো — একবার ভরাট করলে উত্তর বদলানো যাবে না</label>'
+      + '<button type="button" class="btn pri xgo" data-xact="start">' + (EX ? 'নতুন পরীক্ষা শুরু করুন (চলমানটি বাতিল হবে)' : 'পরীক্ষা শুরু করুন →') + '</button></section>'
+      + (hist ? '<section class="card"><div class="ch"><h2>আগের মডেল টেস্ট</h2></div><div class="hist">' + hist + '</div></section>' : '')
+      + '</div>';
+  }
+  function onExamClick(e) {
+    var t;
+    if ((t = e.target.closest('[data-bq]'))) { fill(+t.getAttribute('data-bq'), +t.getAttribute('data-bo')); return true; }
+    if ((t = e.target.closest('[data-jq]'))) {
+      e.preventDefault(); var n = t.getAttribute('data-jq');
+      XS.omr = false; var o = $('omr'); if (o) o.classList.remove('open'); document.documentElement.classList.remove('omropen');
+      var q = $('xq' + n); if (q) q.scrollIntoView({ block: 'center' }); return true;
+    }
+    if ((t = e.target.closest('[data-xpick]'))) { XS.pick = t.getAttribute('data-xpick'); renderExamSetup(); return true; }
+    if ((t = e.target.closest('[data-xn]'))) { XS.n = +t.getAttribute('data-xn'); renderExamSetup(); return true; }
+    if ((t = e.target.closest('[data-rf]'))) { XS.rf = t.getAttribute('data-rf'); renderExamResult(); return true; }
+    if ((t = e.target.closest('[data-xact]'))) {
+      var a = t.getAttribute('data-xact');
+      if (a === 'start') { e.preventDefault(); startExam(); }
+      else if (a === 'resume') { e.preventDefault(); renderExam(); window.scrollTo(0, 0); }
+      else if (a === 'again') { e.preventDefault(); if (location.hash === '#exam') renderExamSetup(); else location.hash = 'exam'; }
+      else if (a === 'submit') askSubmit();
+      else if (a === 'cancel') $('xconfirm').hidden = true;
+      else if (a === 'final') savingThenSubmit(false);
+      else if (a === 'omr-open' || a === 'omr-close') { XS.omr = a === 'omr-open'; var o2 = $('omr'); if (o2) { o2.classList.toggle('open', XS.omr); if (XS.omr) o2.scrollTop = 0; } document.documentElement.classList.toggle('omropen', XS.omr); }
+      return true;
+    }
+    return false;
+  }
+  function onExamChange(e) {
+    var t = e.target.closest('[data-xopt]'); if (!t) return;
+    XS[t.getAttribute('data-xopt')] = t.checked;
+  }
+
+  /* ---------- রুট ---------- */
+  function route() {
+    navOpen(false);
+    route2(); paintChrome();
+  }
+  function route2() {
+    var h = (location.hash || '').replace(/^#/, '');
+    if (!ME) { S.view = 'login'; renderTree(); renderMe(); renderLogin(); return; }
+    if (ME.admin && (h === 'admin' || !h || h === 'profile')) { S.view = 'admin'; renderTree(); renderMe(); renderAdmin(); window.scrollTo(0, 0); return; }
+    if (S.qopen && !hashMap[h]) qsheet(false);
+    if (h !== 'exam') document.documentElement.classList.remove('omropen', 'inexam');
+    if (h === 'profile') { S.view = 'profile'; }
+    else if (h === 'exam') { S.view = 'exam'; }
+    else if (h === 'exam-result') { S.view = 'examres'; }
+    else if (h === 'result' && S.sel && byId[S.sel]) { S.view = 'result'; }
+    else if (h === 'results') { S.view = 'results'; }
+    else if (h === 'map') { S.view = 'map'; }
+    else if (hashMap[h]) {
+      var sid = hashMap[h];
+      if (S.sel !== sid) { S.qopen = false; S.mode = U.store.get('bcsn-mode', 'prac') === 'read' ? 'read' : 'prac'; S.ans = {}; S.peek = {}; S.subset = null; S.start = Date.now(); }
+      S.sel = sid; S.view = 'study'; P.seen[sid] = 1; P.last = sid; save();
+      var t = topicOf[byId[sid].topicId]; if (t) S.open[t.groupId] = true;
+    } else { S.view = 'home'; }
+    renderTree(); renderMe();
+    if (S.view === 'map') { if (window.WMAP) window.WMAP.render($('main')); } else if (S.view === 'home') renderHome(); else if (S.view === 'exam') { if (EX) renderExam(); else renderExamSetup(); } else if (S.view === 'examres') renderExamResult(); else if (S.view === 'profile') renderProfile(); else if (S.view === 'results') renderResults(); else if (S.view === 'result') renderResult(); else renderStudy();
+    [].forEach.call(document.querySelectorAll('#mnav a'), function (a) { var on = a.getAttribute('data-v') === S.view; if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    window.scrollTo(0, 0); if (S.view === 'study' || S.view === 'exam' || S.view === 'examres') topMain();
+    var cur = window.innerWidth > 1000 && document.querySelector('.sub.cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
+  }
+
+  /* ---------- মোবাইল: অ্যাপের মতো উপরের বার, নিচের ট্যাব ও বিষয়ের মেনু ---------- */
+  function navOpen(on) {
+    document.documentElement.classList.toggle('navopen', !!on);
+    var sc = $('scrim'); if (sc) sc.hidden = !on;
+    if (on) { var cur = document.querySelector('.sub.cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'center' }); }
+  }
+  var TITLES = { map: 'বিশ্ব মানচিত্র', home: 'BCS প্রশ্নব্যাংক', exam: 'মডেল টেস্ট', examres: 'ফলাফল', results: 'আমার ফলাফল', profile: 'প্রোফাইল', admin: 'অ্যাডমিন', result: 'ফলাফল' };
+  function paintChrome() {
+    var t = TITLES[S.view] || '';
+    if (S.view === 'study' && byId[S.sel]) { var tp = topicOf[byId[S.sel].topicId]; t = tp ? tp.name : ''; }
+    if ($('mbTitle')) $('mbTitle').textContent = t || 'BCS প্রশ্নব্যাংক';
+    var tab = S.view === 'study' ? 'topics' : S.view === 'examres' ? 'exam' : S.view === 'result' ? 'topics' : S.view === 'admin' ? 'profile' : S.view;
+    [].forEach.call(document.querySelectorAll('#tabbar [data-tab]'), function (a) { var on = a.getAttribute('data-tab') === tab; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    var pm = document.querySelector('#tabbar [data-tab="profile"]'); if (pm) pm.setAttribute('href', ME && ME.admin ? '#admin' : '#profile');
+    var mm = $('mbMe'); if (mm) mm.setAttribute('href', ME && ME.admin ? '#admin' : '#profile');
+    liveTab();
+  }
+  /* চলমান পরীক্ষা ছেড়ে বেরোলে নিচের "মডেল টেস্ট" বোতাম জ্বলা-নেভা করে */
+  function liveTab() {
+    var a = document.querySelector('#tabbar [data-tab="exam"]'); if (!a) return;
+    var on = !!EX && exLeft() > 0 && S.view !== 'exam';
+    a.classList.toggle('liveex', on); a.setAttribute('aria-label', on ? 'মডেল টেস্ট — একটি পরীক্ষা চলছে, ফিরে যান' : 'মডেল টেস্ট');
+    /* ডেস্কটপ: ডান দিকে উপরে ভাসমান কার্ড */
+    var pop = $('livepop');
+    if (on && !pop) {
+      pop = document.createElement('a'); pop.id = 'livepop'; pop.className = 'livepop'; pop.href = '#exam'; pop.setAttribute('role', 'status');
+      pop.innerHTML = '<span class="live" aria-hidden="true"><i></i></span><span class="lp-t"><small>LIVE · পরীক্ষা চলছে</small><b></b></span><span class="lp-c"><b class="lp-time"></b><small>বাকি</small></span><span class="lp-go">ফিরে যান →</span>';
+      document.body.appendChild(pop);
+    }
+    if (pop) {
+      pop.hidden = !on;
+      if (on) { pop.querySelector('.lp-t b').textContent = EX.title || 'মডেল টেস্ট'; pop.querySelector('.lp-time').textContent = clock(exLeft()); pop.querySelector('.lp-c').classList.toggle('low', exLeft() <= 300); }
+    }
+  }
+  setInterval(liveTab, 1000);
+  (function () { var l = document.querySelector('.side .logo'), m = document.querySelector('.mb-logo'); if (l && m) m.innerHTML = l.innerHTML; })();
+  if ($('mbMenu')) $('mbMenu').addEventListener('click', function () { navOpen(!document.documentElement.classList.contains('navopen')); });
+  if ($('tabTopics')) $('tabTopics').addEventListener('click', function () { navOpen(true); });
+  if ($('scrim')) $('scrim').addEventListener('click', function () { navOpen(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') navOpen(false); });
+  window.addEventListener('scroll', function () { document.documentElement.classList.toggle('scrolled', window.scrollY > 4); }, { passive: true });
+
+  /* ---------- ইভেন্ট ---------- */
+  $('q').addEventListener('input', function (e) { S.q = e.target.value; renderTree(); });
+  $('filt').addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (!b) return; S.filter = +b.getAttribute('data-f'); renderFilt(); renderTree(); });
+  $('tree').addEventListener('click', function (e) { if (e.target.closest('.sub')) setTimeout(function () { navOpen(false); }, 0); });
+  $('tree').addEventListener('click', function (e) { var b = e.target.closest('[data-g]'); if (!b) return; var id = b.getAttribute('data-g'); S.open[id] = !S.open[id]; renderTree(); });
+  document.addEventListener('submit', function (e) {
+    if (e.target.id === 'apform') { e.preventDefault(); adminLogin($('apw').value); return; }
+    if (e.target.id !== 'pform') return; e.preventDefault(); enter($('pname').value);
+  });
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-apback]')) renderLogin(); });
+  $('main').addEventListener('input', function (e) { if (e.target.id !== 'adq') return; AD.q = e.target.value; var pos = e.target.selectionStart; renderAdmin(); var i = $('adq'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} } });
+  document.addEventListener('click', function (e) { var kn = e.target.closest('[data-known]'); if (kn) enter(kn.getAttribute('data-known')); });
+  $('main').addEventListener('change', onExamChange);
+  $('main').addEventListener('click', function (e) {
+    if ((S.view === 'exam' || S.view === 'examres') && onExamClick(e)) return;
+    if (S.view === 'admin') {
+      var au = e.target.closest('[data-aduser]'); if (au) { var id = au.getAttribute('data-aduser'); AD.open = AD.open === id ? null : id; renderAdmin(); return; }
+      var aa = e.target.closest('[data-adact]');
+      if (aa) { var act = aa.getAttribute('data-adact'); if (act === 'reload') { AD.users = null; renderAdmin(); } else { ME = null; U.store.set('bcsn-profile', null); P = blankP(); AD.users = null; location.hash = 'home'; route(); } return; }
+    }
+    var qsb = e.target.closest('[data-qsheet]'); if (qsb) { qsheet(qsb.getAttribute('data-qsheet') === 'open'); return; }
+    var pa = e.target.closest('[data-pact]'); if (pa) { ME = null; U.store.set('bcsn-profile', null); P = blankP(); U.toast(pa.getAttribute('data-pact') === 'logout' ? 'লগআউট হয়েছে' : 'নতুন নামে ঢুকুন'); route(); return; }
+    var gc = e.target.closest('[data-gopen]'); if (gc) S.open[gc.getAttribute('data-gopen')] = true;
+    var mf = e.target.closest('[data-mf]'); if (mf) { S.mapF = +mf.getAttribute('data-mf'); renderResult(); return; }
+    var a = e.target.closest('[data-act]'), s = byId[S.sel];
+    if (a && s) {
+      var act = a.getAttribute('data-act');
+      if (act === 'read') { S.mode = 'read'; S.subset = null; U.store.set('bcsn-mode', 'read'); renderStudy(); }
+      else if (act === 'prac') { S.mode = 'prac'; U.store.set('bcsn-mode', 'prac'); S.ans = {}; S.peek = {}; S.start = Date.now(); renderStudy(); }
+      else if (act === 'done') { if (P.done[s.id]) delete P.done[s.id]; else P.done[s.id] = 1; save(); renderStudy(); renderTree(); renderMe(); U.toast(P.done[s.id] ? 'পড়া শেষ হিসেবে চিহ্নিত' : 'চিহ্ন তুলে নেওয়া হলো'); }
+      else if (act === 'result') {
+        var f = full(s), sc = scoreOf(f);
+        if (!S.subset) { P.res[s.id] = { ok: sc.ok, wrong: sc.wrong, tot: sc.tot, at: Date.now() }; save(); }
+        S.mapF = 0; location.hash = 'result';
+      }
+      else if (act === 'retry-wrong' || act === 'retry-all') {
+        var f2 = full(s), wr = [];
+        (f2.questions || []).forEach(function (o, i) { var p = S.ans[i]; if (R.isMcq(o) && p !== undefined && o.opts[p] !== o.a) wr.push(i); });
+        S.subset = act === 'retry-wrong' ? wr : null; S.qopen = true; S.mode = 'prac'; S.ans = {}; S.peek = {}; S.start = Date.now();
+        location.hash = U.toHash(s.id); if (S.view === 'study') renderStudy();
+      }
+      return;
+    }
+    var op = e.target.closest('[data-op]'), pk = e.target.closest('[data-peek]');
+    if ((op || pk) && S.view === 'study' && S.mode === 'prac') {
+      var art = e.target.closest('.q'), i = +art.getAttribute('data-i'), fq = full(s);
+      if (op) { if (S.ans[i] !== undefined) return; S.ans[i] = +op.getAttribute('data-op'); }
+      else S.peek[i] = true;
+      renderQs(fq);
+    }
+  });
+  window.addEventListener('hashchange', route);
+
+  renderFilt();
+  route();
+})();
+
+/* ---------- মোবাইলে দ্রুত স্ক্রল: ডানদিকের হাতল টেনে যেকোনো জায়গায় ---------- */
+(function () {
+  var U = window.U, bn = U.bn, mq = window.matchMedia('(max-width:1000px)');
+  var h = document.createElement('div'); h.className = 'fsc'; h.setAttribute('aria-hidden', 'true');
+  h.innerHTML = '<div class="fsc-l"></div><div class="fsc-k"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l4-4 4 4M3 15l4 4 4-4"/></svg></div>';
+  document.body.appendChild(h);
+  var knob = h.querySelector('.fsc-k'), lab = h.querySelector('.fsc-l'), drag = null, hideT = 0;
+  function box() { var q = document.documentElement.classList.contains('qopen') && document.getElementById('qs'); return q || null; }
+  function metrics() {
+    var b = box();
+    if (b) return { el: b, top: b.scrollTop, max: b.scrollHeight - b.clientHeight, view: b.clientHeight };
+    var de = document.documentElement; return { el: null, top: window.scrollY, max: de.scrollHeight - window.innerHeight, view: window.innerHeight };
+  }
+  function bounds() {
+    var cs = getComputedStyle(h), t = parseFloat(cs.getPropertyValue('--ft')) || 70, bt = parseFloat(cs.getPropertyValue('--fb')) || 80;
+    var ex = document.getElementById('exbar'); if (ex && !box()) t = Math.max(t, ex.getBoundingClientRect().bottom + 6);
+    return { t: t, len: window.innerHeight - t - bt - knob.offsetHeight };
+  }
+  function label(m) {
+    var html = document.documentElement, list, sel = html.classList.contains('inexam') ? '.xq' : (box() ? '#qs article, #qs .q, #qs [id^="q"]' : null);
+    if (sel) {
+      list = document.querySelectorAll(sel);
+      if (list.length) {
+        var lim = (box() ? box().getBoundingClientRect().top : bounds().t) + 10, n = 0;
+        for (var i = 0; i < list.length; i++) { if (list[i].getBoundingClientRect().bottom > lim) { n = i; break; } n = i; }
+        if (m.max > 0 && m.top >= m.max - 2) n = list.length - 1;
+        return 'প্রশ্ন ' + bn(n + 1) + '/' + bn(list.length);
+      }
+    }
+    return bn(Math.round(m.max > 0 ? m.top / m.max * 100 : 0)) + '%';
+  }
+  function place() {
+    var m = metrics(), bd = bounds(), ok = mq.matches && m.max > m.view * 1.5 && !document.documentElement.classList.contains('omropen') && !document.documentElement.classList.contains('navopen');
+    h.classList.toggle('can', ok); if (!ok) return;
+    var r = m.max > 0 ? Math.min(1, Math.max(0, m.top / m.max)) : 0;
+    knob.style.transform = 'translateY(' + (bd.t + r * bd.len) + 'px)';
+    lab.style.transform = 'translateY(' + (bd.t + r * bd.len + knob.offsetHeight / 2) + 'px) translateY(-50%)';
+    lab.textContent = label(m);
+  }
+  function show() { h.classList.add('on'); clearTimeout(hideT); if (!drag) hideT = setTimeout(function () { h.classList.remove('on'); }, 1600); }
+  function onScroll() { place(); if (h.classList.contains('can')) show(); }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  document.addEventListener('scroll', function (e) { if (e.target && e.target.id === 'qs') onScroll(); }, { passive: true, capture: true });
+  window.addEventListener('resize', place);
+  knob.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); var bd = bounds(); var cur = knob.getBoundingClientRect().top;
+    drag = { off: e.clientY - cur }; knob.setPointerCapture(e.pointerId); h.classList.add('drag', 'on'); clearTimeout(hideT);
+  });
+  knob.addEventListener('pointermove', function (e) {
+    if (!drag) return; var bd = bounds(), m = metrics();
+    var r = Math.min(1, Math.max(0, (e.clientY - drag.off - bd.t) / Math.max(1, bd.len))), y = Math.round(r * m.max);
+    if (m.el) m.el.scrollTop = y; else window.scrollTo(0, y);
+    place();
+  });
+  function end() { if (!drag) return; drag = null; h.classList.remove('drag'); show(); }
+  knob.addEventListener('pointerup', end); knob.addEventListener('pointercancel', end);
+})();

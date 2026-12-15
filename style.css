@@ -915,3 +915,23 @@ html.inexam .bub.on{animation:pop .3s cubic-bezier(.2,.8,.2,1)}
   .wm-info h3{font-size:17px;margin-top:4px}.wm-en{font-size:12px}
   .wm-info ul{gap:3px;margin-top:5px}.wm-info li{font-size:13px;line-height:1.45}
 }
+
+/* ডেস্কটপ: সাইডবার বাঁদিকে লুকানো */
+.sidetog{display:none}
+@media (min-width:1001px){
+  .app{transition:grid-template-columns .3s ease}
+  .side{transition:visibility 0s}
+  .main{transition:padding-left .3s ease}
+  .sidetog{display:grid;place-items:center;position:fixed;top:24px;left:305px;z-index:80;width:30px;height:30px;padding:0;border-radius:50%;
+    border:1px solid var(--line);background:var(--sf);color:var(--ink2);cursor:pointer;box-shadow:0 4px 12px -6px rgba(15,23,42,.35);
+    transition:left .3s ease,background .2s,color .2s,box-shadow .2s}
+  .sidetog:hover{background:var(--ac);color:#fff;border-color:transparent;box-shadow:0 6px 16px -6px var(--ac)}
+  .sidetog:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+  .sidetog svg{transition:transform .3s ease}
+  html.sideoff .app{grid-template-columns:0 minmax(0,1fr)}
+  html.sideoff .side{visibility:hidden;overflow:hidden;border-right:0;transition:visibility 0s .3s}
+  html.sideoff .main{padding-left:44px}
+  html.sideoff .sidetog{left:10px}
+  html.sideoff .sidetog svg{transform:rotate(180deg)}
+}
+@media (min-width:1001px) and (prefers-reduced-motion:reduce){.app,.main,.sidetog,.sidetog svg{transition:none}}

@@ -18,7 +18,7 @@
   function load(cb) {
     if (window.BCS_MAP) { cb(); return; }
     if (loading) return; loading = true;
-    var s = document.createElement('script'); s.src = 'data/worldmap.js?v=1';
+    var s = document.createElement('script'); s.src = 'data/worldmap.js?v=20261214';
     s.onload = function () { loading = false; cb(); };
     s.onerror = function () { loading = false; var el = document.getElementById('wmStage'); if (el) el.innerHTML = '<p class="wm-err">মানচিত্র লোড হয়নি। ইন্টারনেট সংযোগ দেখে পাতাটি আবার খুলুন।</p>'; };
     document.head.appendChild(s);

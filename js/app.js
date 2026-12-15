@@ -979,3 +979,21 @@
   function end() { if (!drag) return; drag = null; h.classList.remove('drag'); show(); }
   knob.addEventListener('pointerup', end); knob.addEventListener('pointercancel', end);
 })();
+
+/* ডেস্কটপ: সাইডবার লুকানো/দেখানো, পছন্দ মনে রাখে */
+(function () {
+  var btn = document.getElementById('sideTog'); if (!btn) return;
+  var root = document.documentElement, KEY = 'qb_sideoff';
+  function set(off, save) {
+    root.classList.toggle('sideoff', off);
+    var t = off ? 'সাইডবার দেখান' : 'সাইডবার লুকান';
+    btn.setAttribute('aria-expanded', off ? 'false' : 'true'); btn.setAttribute('aria-label', t); btn.title = t;
+    if (save) { try { localStorage.setItem(KEY, off ? '1' : '0'); } catch (e) {} }
+  }
+  var saved = false; try { saved = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  set(saved, false);
+  btn.addEventListener('click', function () {
+    set(!root.classList.contains('sideoff'), true);
+    setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 320);
+  });
+})();

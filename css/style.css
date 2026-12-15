@@ -936,3 +936,38 @@ html.inexam .bub.on{animation:pop .3s cubic-bezier(.2,.8,.2,1)}
   html.sideoff .sidetog svg{transform:rotate(180deg)}
 }
 @media (min-width:1001px) and (prefers-reduced-motion:reduce){.app,.main,.sidetog,.sidetog svg{transition:none}}
+
+/* মানচিত্র: ভিডিও ও PDF */
+.wm-vbtn{margin-top:12px;display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font:inherit;font-weight:800;font-size:14.5px;color:#0C4A6E;
+  background:#fff;padding:9px 16px 9px 10px;border-radius:999px;box-shadow:0 8px 20px -10px rgba(0,0,0,.5);position:relative;z-index:1}
+.wm-vbtn span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#0EA5E9,#0D9488);color:#fff;font-size:11px;padding-left:2px}
+.wm-vbtn:hover{transform:translateY(-1px)}
+.wm-media{display:flex;flex-direction:column;gap:12px;scroll-margin-top:calc(var(--barh,0px) + 14px)}
+.wm-mh h2{margin:0;font-size:22px;font-weight:900}
+.wm-mh p{margin:2px 0 0;color:var(--ink2);font-size:14.5px}
+.wm-mg{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:16px;align-items:start}
+.wm-vid{background:var(--sf);border-radius:20px;box-shadow:0 0 0 1px var(--line),0 18px 40px -28px rgba(15,23,42,.5);overflow:hidden;min-width:0}
+.wm-vbox{background:#06121F;aspect-ratio:16/9;max-width:100%}
+.wm-vbox video{display:block;width:100%;height:100%;background:#06121F}
+.wm-vmeta{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:12px 16px 4px}
+.wm-vmeta b{font-size:16.5px}
+.wm-vmeta span{font-size:13px;color:var(--ink3);font-weight:600}
+.wm-chaps{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 14px}
+.wm-chaps button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;font-weight:700;
+  padding:5px 10px 5px 6px;border-radius:999px;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.wm-chaps button i{font-style:normal;font-size:11.5px;font-weight:800;color:#0369A1;background:#E0F2FE;border-radius:999px;padding:1px 7px}
+.wm-chaps button:hover{border-color:#7DD3FC}
+.wm-chaps button.on{background:linear-gradient(135deg,#0EA5E9,#0D9488);color:#fff;border-color:transparent}
+.wm-chaps button.on i{background:rgba(255,255,255,.25);color:#fff}
+.wm-pdf{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:var(--sf);border-radius:20px;overflow:hidden;
+  box-shadow:0 0 0 1px var(--line),0 18px 40px -28px rgba(15,23,42,.5);transition:transform .2s,box-shadow .2s;min-width:0}
+.wm-pdf:hover{transform:translateY(-2px);box-shadow:0 0 0 1px #FDBA74,0 22px 44px -24px rgba(194,65,12,.45)}
+.wm-pcov{display:block;background:linear-gradient(135deg,#FFF7ED,#FFEDD5);padding:16px 16px 0;height:190px;overflow:hidden}
+.wm-pcov img{display:block;width:100%;height:auto;border-radius:10px 10px 0 0;box-shadow:0 10px 30px -12px rgba(0,0,0,.45)}
+.wm-pt{display:flex;flex-direction:column;gap:4px;padding:14px 16px 16px}
+.wm-pt small{font-size:12px;font-weight:800;color:#C2410C;letter-spacing:.3px}
+.wm-pt b{font-size:17px;line-height:1.35}
+.wm-pt span{font-size:13.5px;color:var(--ink2);line-height:1.55}
+.wm-pt em{font-style:normal;margin-top:6px;align-self:flex-start;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(135deg,#EA580C,#C2410C);padding:8px 16px;border-radius:999px}
+@media (max-width:860px){.wm-mg{grid-template-columns:minmax(0,1fr)}.wm-pdf{flex-direction:row}.wm-pcov{flex:none;width:120px;height:auto;padding:12px 0 0 12px}.wm-pt b{font-size:16px}}
+@media (max-width:420px){.wm-pcov{width:96px}.wm-pt span{display:none}}

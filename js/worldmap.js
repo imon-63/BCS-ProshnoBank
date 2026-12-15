@@ -73,6 +73,32 @@
     return '<svg id="wmSvg" class="wm-svg" xmlns="' + NS + '" role="img" aria-label="বিশ্ব মানচিত্র: দেশ, রাজধানী, মহাসাগর, সাগর, প্রণালী, নদী, পর্বত ও মরুভূমি" viewBox="0 0 ' + W + ' ' + H + '">' + h.join('') + '</svg>';
   }
 
+  /* ---------- ভিডিও ও PDF ---------- */
+  var MV = '?v=20261215';
+  var CHAPTERS = [[0, 'শুরু'], [19, 'অক্ষরেখা'], [42, 'মহাদেশ'], [69, 'মহাসাগর'], [102, 'বাংলাদেশ'], [131, 'সাগর'], [165, 'প্রণালী ও খাল'], [220, 'নদী'], [245, 'পর্বত'], [278, 'মরুভূমি'], [304, 'সারাংশ']];
+  function mmss(s) { return bn(Math.floor(s / 60)) + ':' + bn(('0' + (s % 60)).slice(-2)); }
+  function mediaMarkup() {
+    return '<section class="wm-media" id="wmMedia" aria-labelledby="wmMediaH"><div class="wm-mh"><h2 id="wmMediaH">ভিডিও ও PDF</h2><p>মানচিত্রটা আগে ভিডিওতে বুঝে নিন, তারপর PDF থেকে মনে রাখুন।</p></div><div class="wm-mg">'
+      + '<div class="wm-vid"><div class="wm-vbox"><video id="wmVideo" controls preload="metadata" playsinline poster="media/map-poster.jpg' + MV + '"><source src="media/map-video.mp4' + MV + '" type="video/mp4">আপনার ব্রাউজারে ভিডিও চলে না।</video></div>'
+      + '<div class="wm-vmeta"><b>বিশ্ব মানচিত্র — ভিডিও পাঠ</b><span>৫ মিনিট ৩০ সেকেন্ড · বাংলা ভয়েস · ১১ অধ্যায়</span></div>'
+      + '<div class="wm-chaps" role="group" aria-label="ভিডিওর অধ্যায়">' + CHAPTERS.map(function (c) { return '<button type="button" data-t="' + c[0] + '"><i>' + mmss(c[0]) + '</i>' + c[1] + '</button>'; }).join('') + '</div></div>'
+      + '<a class="wm-pdf" href="media/BCS_World_Geography_Bangla.pdf' + MV + '" target="_blank" rel="noopener"><span class="wm-pcov"><img src="media/pdf-cover.jpg' + MV + '" alt="" loading="lazy"></span>'
+      + '<span class="wm-pt"><small>PDF · ৩৪ পৃষ্ঠা · ২.৪ MB</small><b>বিশ্ব ভূগোল — BCS স্টাডি গাইড</b><span>প্রণালী, খাল, সাগর-উপসাগর, মহাসাগর, নদী, পর্বত, মরুভূমি — মানচিত্র আর MCQ সহ, স্পষ্ট বাংলা ফন্টে।</span><em>PDF খুলুন →</em></span></a>'
+      + '</div></section>';
+  }
+  function bindMedia() {
+    var v = document.getElementById('wmVideo'), go = document.getElementById('wmGoMedia'), sec = document.getElementById('wmMedia');
+    if (go && sec) go.onclick = function () { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    [].forEach.call(document.querySelectorAll('.wm-chaps button'), function (b) {
+      b.addEventListener('click', function () { if (!v) return; v.currentTime = +b.getAttribute('data-t'); var p = v.play(); if (p && p.catch) p.catch(function () {}); });
+    });
+    if (v) v.addEventListener('timeupdate', function () {
+      var t = v.currentTime, bs = document.querySelectorAll('.wm-chaps button'), cur = 0;
+      CHAPTERS.forEach(function (c, i) { if (t >= c[0]) cur = i; });
+      [].forEach.call(bs, function (b, i) { b.classList.toggle('on', i === cur && t > 0); });
+    });
+  }
+
   /* ---------- তালিকা ---------- */
   function li(o, i, sub) {
     return '<li><button type="button" class="wm-li" data-fid="' + esc(o.id) + '"><span class="wm-n">' + bn(i + 1) + '</span><span class="wm-lt"><b>' + esc(o.n) + '</b>'
@@ -105,7 +131,8 @@
   /* ---------- পাতা ---------- */
   function render(main) {
     main.innerHTML = '<div class="wm"><header class="wm-head"><div><p class="wm-eye">BCS ভূগোল · এক নজরে</p><h1>বিশ্ব মানচিত্র</h1>'
-      + '<p class="wm-sub">দেশ, রাজধানী, মহাসাগর, সাগর-উপসাগর, প্রণালী, নদী, পর্বত আর মরুভূমি — যেকোনো নাম বা জায়গায় চাপ দিলে BCS-এর তথ্য দেখাবে। দুই আঙুলে বা স্ক্রলে জুম করুন, টেনে সরান।</p></div></header>'
+      + '<p class="wm-sub">দেশ, রাজধানী, মহাসাগর, সাগর-উপসাগর, প্রণালী, নদী, পর্বত আর মরুভূমি — যেকোনো নাম বা জায়গায় চাপ দিলে BCS-এর তথ্য দেখাবে। দুই আঙুলে বা স্ক্রলে জুম করুন, টেনে সরান।</p>'
+      + '<button type="button" class="wm-vbtn" id="wmGoMedia"><span aria-hidden="true">▶</span>ভিডিও ও PDF</button></div></header>'
       + '<div class="wm-layers" id="wmLayers" role="group" aria-label="মানচিত্রে কী দেখাবে">' + LAYERS.map(function (l) {
         return '<button type="button" class="wm-chip c-' + l[0] + '" data-layer="' + l[0] + '" aria-pressed="' + (st && st.off[l[0]] ? 'false' : 'true') + '">' + l[1] + '</button>';
       }).join('') + '</div>'
@@ -120,7 +147,8 @@
       + '<div class="wm-ctrl"><button type="button" data-z="in" aria-label="জুম বাড়ান">+</button><button type="button" data-z="out" aria-label="জুম কমান">−</button><button type="button" data-z="fit" aria-label="পুরো বিশ্ব দেখুন">⤢</button></div>'
       + '<aside class="wm-info" id="wmInfo" hidden></aside>';
     document.getElementById('wmLists').innerHTML = '<div class="wm-legend" aria-label="মহাদেশের রঙ"><span class="wm-lgt">মহাদেশের রঙ:</span>' + M.conts.map(function (c) { return '<button type="button" data-fid="' + c.id + '"><i style="background:' + hue(c.k, 3) + '"></i>' + esc(c.n) + '</button>'; }).join('')
-      + '<span><i style="background:#16A34A;box-shadow:0 0 0 1.5px #DC2626"></i>বাংলাদেশ</span><span><i class="sw-ds"></i>মরুভূমি</span><span><i class="sw-mt"></i>পর্বত</span><span><i class="sw-rv"></i>নদী</span></div>' + listsMarkup();
+      + '<span><i style="background:#16A34A;box-shadow:0 0 0 1.5px #DC2626"></i>বাংলাদেশ</span><span><i class="sw-ds"></i>মরুভূমি</span><span><i class="sw-mt"></i>পর্বত</span><span><i class="sw-rv"></i>নদী</span></div>' + mediaMarkup() + listsMarkup();
+    bindMedia();
     var svg = document.getElementById('wmSvg');
     st = st || { off: {}, vb: null };
     st.svg = svg; st.stage = stage; st.scaled = svg.querySelectorAll('.s');

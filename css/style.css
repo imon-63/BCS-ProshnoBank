@@ -1132,3 +1132,45 @@ html.pcmode main .notes .pcm{cursor:pointer}
   background:none;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--pcc) 85%,transparent);text-decoration-thickness:2.4px;text-underline-offset:5px;text-decoration-style:wavy;text-decoration-skip-ink:none}
 html.pcmode .fsc{display:none!important}
 .tag.iba{background:light-dark(#EDE9FE,#241B3D);color:light-dark(#6D28D9,#C4B5FD)}
+
+/* ===== ডেস্কটপ: প্রশ্নের প্যানেল লুকানো/খোলা ===== */
+.qtab,.qside-x{display:none}
+@media (min-width:1001px){
+  .panes .notes,.panes .qs{transition:flex-basis .3s ease}
+  html:not(.qside) .panes .notes{flex:1 1 100%;border-right:0}
+  html:not(.qside) .panes .qs{display:none}
+  html.qside .panes:has(.book) .notes{flex:11 1 400px;border-right:1px solid var(--line)}
+  html.qside .panes:has(.book) .qs{flex:10 1 380px;border-top:0}
+  .qtab{display:flex;flex-direction:column;align-items:center;gap:8px;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:70;
+    background:linear-gradient(180deg,#0F766E,#0D9488);color:#fff;border:0;border-radius:16px 0 0 16px;padding:16px 10px;cursor:pointer;
+    box-shadow:-6px 8px 24px -10px rgba(15,118,110,.7);font:800 15px var(--f)}
+  .qtab[hidden]{display:none}
+  .qtab:hover{padding-right:14px}
+  .qtab-i{font-size:22px;line-height:1}
+  .qtab-t{writing-mode:vertical-rl;letter-spacing:.04em}
+  .qtab b{background:#fff;color:#0F766E;border-radius:999px;padding:2px 7px;font-size:13px}
+  .qside-x{display:inline-flex;align-self:flex-end;border:1px solid var(--line);background:var(--sf);border-radius:999px;padding:5px 14px;font:700 13.5px var(--f);color:var(--ink2);cursor:pointer;margin-bottom:-6px}
+  .qside-x:hover{background:var(--acw);color:var(--aci)}
+}
+@media (min-width:1001px){
+  html:not(.qside) .notes>*{max-width:none}
+  html:not(.qside) .notes .facts{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+}
+
+/* ===== বইয়ের উদাহরণ আরও রঙিন (মোবাইল ও ডেস্কটপ দুটোতেই) ===== */
+.book .sc{background:linear-gradient(90deg,var(--kw),color-mix(in srgb,var(--kw) 55%,transparent));border:0;border-left:7px solid var(--k);border-radius:6px 18px 18px 6px;padding:14px 18px 16px;margin:4px 0;box-shadow:0 10px 24px -18px var(--k)}
+.book .sc-t{color:var(--kd)}
+.book .sc-t::before{color:var(--k)}
+.book .sc-f{background:var(--k);color:#fff;border-color:var(--k)}
+.book .sc-q{background:color-mix(in srgb,var(--sf) 70%,transparent);border-radius:10px;padding:8px 12px}
+.book .sc-q b{color:var(--k)}
+.book .sc-l{color:var(--kd)}
+.book .sc-w ol{border-left:3px dotted var(--k);padding-left:14px}
+.book .sc-s{border:2.5px solid var(--k);background:var(--sf);border-radius:12px;box-shadow:0 6px 16px -12px var(--k)}
+.book .sc-s .sc-l{background:var(--k);color:#fff;border-radius:6px;padding:1px 10px;text-decoration:none}
+.book .sc-s p{color:var(--kd)}
+.book .sc-a{display:inline-block;background:light-dark(#DCFCE7,#14301F);color:light-dark(#166534,#86EFAC);border:1.5px solid #22C55E;border-radius:12px;padding:4px 14px}
+.book .sc-n{background:light-dark(#FFF7ED,#2E2012);border-radius:8px;padding:6px 10px}
+.book .fx{background:var(--kw);border:2.5px solid var(--k);border-radius:14px;box-shadow:0 8px 20px -16px var(--k)}
+.book .fx-h{color:#fff;background:var(--k);border-radius:8px;padding:2px 12px;text-decoration:none;font-size:17px}
+.book .fx p{color:var(--kd)}

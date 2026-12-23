@@ -971,3 +971,164 @@ html.inexam .bub.on{animation:pop .3s cubic-bezier(.2,.8,.2,1)}
 .wm-pt em{font-style:normal;margin-top:6px;align-self:flex-start;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(135deg,#EA580C,#C2410C);padding:8px 16px;border-radius:999px}
 @media (max-width:860px){.wm-mg{grid-template-columns:minmax(0,1fr)}.wm-pdf{flex-direction:row}.wm-pcov{flex:none;width:120px;height:auto;padding:12px 0 0 12px}.wm-pt b{font-size:16px}}
 @media (max-width:420px){.wm-pcov{width:96px}.wm-pt span{display:none}}
+
+/* ===== গণিত শর্টকাট: সূত্র বক্স, ছবি, উদাহরণ কার্ড ===== */
+.fx,.sc{--k:#0D9488;--kw:light-dark(#E6FAF7,#0F2E2B);--kd:light-dark(#0B5E58,#5EEAD4)}
+.c1{--k:#7C3AED;--kw:light-dark(#F3EEFF,#231A3D);--kd:light-dark(#5B21B6,#C4B5FD)}
+.c2{--k:#EA580C;--kw:light-dark(#FFF3EA,#33200F);--kd:light-dark(#C2410C,#FDBA74)}
+.c3{--k:#2563EB;--kw:light-dark(#EBF2FF,#152240);--kd:light-dark(#1D4ED8,#93C5FD)}
+.c4{--k:#DB2777;--kw:light-dark(#FFEDF5,#3A1527);--kd:light-dark(#BE185D,#F9A8D4)}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.25;margin:0 3px;font-size:.92em}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px}
+.fr>span:last-child{padding:0 3px}
+.fx{border:2px solid var(--k);background:var(--kw);border-radius:18px;padding:14px 18px 12px;box-shadow:0 6px 18px -10px var(--k)}
+.fx-h{display:inline-block;background:var(--k);color:#fff;font-weight:800;border-radius:10px;padding:3px 12px;margin-bottom:8px;font-size:15px}
+.fx p{margin:4px 0;font-size:17px;font-weight:700;color:var(--kd);line-height:2}
+.fx p mark{background:none;color:#DB2777;font-weight:800}
+.fx .fx-n{font-size:14.5px;font-weight:500;color:var(--ink2)}
+.scv{margin:0;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,light-dark(#F0F9FF,#0E1A24),var(--sf));padding:8px}
+.scv svg{display:block;width:100%;height:auto}
+.scv .vt{font:800 22px var(--f)}.scv .vs{font:700 17px var(--f)}
+.scv .fr{font-size:15px}
+.sc{border-radius:20px;overflow:hidden;border:2px solid var(--k);background:var(--sf);box-shadow:0 10px 26px -16px var(--k)}
+.sc-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(90deg,var(--k),color-mix(in srgb,var(--k) 70%,#000));color:#fff;padding:10px 16px}
+.sc-t{font-weight:800;font-size:16.5px}
+.sc-f{background:#FFF7ED;color:#C2410C;border:1.5px solid #FDBA74;border-radius:999px;padding:1px 12px;font-size:13.5px;font-weight:800;white-space:nowrap}
+.sc-q{margin:14px 16px 4px;background:var(--kw);border-left:5px solid var(--k);border-radius:12px;padding:10px 14px;font-size:16.5px;font-weight:600;line-height:1.85}
+.sc-q b{color:var(--kd)}
+.sc-g{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;padding:12px 16px}
+.sc-l{display:block;font-size:13.5px;letter-spacing:.02em;margin-bottom:6px;color:var(--kd)}
+.sc-w ol{margin:0;padding-left:22px;font-size:15.5px;line-height:2}
+.sc-w li::marker{color:var(--k);font-weight:800}
+.sc-s{align-self:start;border:2px dashed var(--k);border-radius:14px;padding:10px 14px;background:linear-gradient(180deg,var(--kw),var(--sf))}
+.sc-s .sc-l{color:#fff;background:var(--k);display:inline-block;border-radius:8px;padding:1px 10px}
+.sc-s p{margin:2px 0;font-size:16px;font-weight:700;color:var(--kd);line-height:2.05}
+.sc-a{margin:0 16px 14px;display:inline-block;background:light-dark(#DCFCE7,#14301F);color:light-dark(#166534,#86EFAC);border:1.5px solid #4ADE80;border-radius:12px;padding:5px 14px;font-weight:800;font-size:16px}
+.sc-n{margin:0 16px 14px;font-size:14.5px;color:var(--ink2);background:var(--sf2);border-radius:10px;padding:8px 12px}
+.sc mark{background:none;color:#DB2777;font-weight:800}
+@media (max-width:640px){
+  .sc-g{grid-template-columns:1fr}
+  .sc-s{order:-1}
+  .fx p{font-size:16px}
+  .sc-q{margin:12px 12px 4px}.sc-g{padding:10px 12px}.sc-a,.sc-n{margin-left:12px;margin-right:12px}
+}
+
+/* ===== বইয়ের মতো পাতা (নোটের প্রথম লাইন: @book অধ্যায় ২|বইয়ের নাম|পৃষ্ঠা) ===== */
+.book{--paper:light-dark(#FFFBF1,#1C1913);--rule:light-dark(rgba(180,140,80,.16),rgba(255,220,160,.06));--edge:light-dark(#E9DFC8,#2E2820);
+  position:relative;background:var(--paper);background-image:repeating-linear-gradient(180deg,transparent 0 33px,var(--rule) 33px 34px);
+  border:1px solid var(--edge);border-radius:6px 18px 18px 6px;padding:22px 26px 18px 40px;
+  box-shadow:inset 26px 0 26px -22px rgba(90,60,20,.35),4px 4px 0 -1px var(--paper),4px 4px 0 0 var(--edge),8px 8px 0 -1px var(--paper),8px 8px 0 0 var(--edge),0 18px 40px -22px rgba(60,40,10,.45);
+  transform-origin:left center;animation:bookOpen .75s cubic-bezier(.2,.7,.2,1) both;margin-right:8px}
+.book::before{content:"";position:absolute;left:14px;top:0;bottom:0;width:2px;background:light-dark(rgba(220,38,38,.28),rgba(248,113,113,.25))}
+@keyframes bookOpen{from{transform:perspective(1800px) rotateY(-32deg);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.book{animation:none}}
+.book-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:2px double var(--edge);padding-bottom:8px;margin-bottom:14px}
+.book-ch{font:800 14px 'Noto Serif Bengali',var(--f);letter-spacing:.04em;color:light-dark(#B45309,#F5B451);text-transform:uppercase}
+.book-nm{font:600 13px 'Noto Serif Bengali',var(--f);color:var(--ink3);font-style:italic}
+.book-body{display:grid;gap:16px}
+.book h3.sec{font-family:'Noto Serif Bengali',var(--f);font-size:22px;color:light-dark(#7C2D12,#FDBA74);border-bottom:1px solid var(--edge);padding-bottom:4px}
+.book .lede{border-left-color:#D97706;font-family:'Noto Serif Bengali',var(--f);font-weight:600}
+.book-foot{display:flex;justify-content:space-between;margin-top:18px;padding-top:8px;border-top:1px solid var(--edge);font:600 12.5px 'Noto Serif Bengali',var(--f);color:var(--ink3)}
+.book .sc,.book .fx,.book .scv{background-color:var(--sf)}
+.book .fx{background:var(--kw)}
+@media (max-width:640px){.book{padding:16px 14px 14px 26px;margin-right:6px}.book::before{left:9px}.book h3.sec{font-size:19px}}
+
+/* ===== বইয়ের ভেতরে: কার্ড নয়, ছাপা পাতার মতো লেখা ===== */
+.book{--inkb:light-dark(#1E3A8A,#93C5FD);--inkr:light-dark(#B91C1C,#FCA5A5);--inkp:light-dark(#C026D3,#F0ABFC);--inkk:light-dark(#1F2937,#E5E7EB);counter-reset:ex}
+.book .book-body{gap:10px}
+.book p,.book li,.book .lede{color:var(--inkk)}
+.book .fx{background:transparent;border:2.5px solid var(--inkk);border-radius:4px;box-shadow:none;padding:12px 18px}
+.book .fx-h{background:none;color:var(--inkr);padding:0;font:800 19px 'Noto Serif Bengali',var(--f);text-decoration:underline;text-underline-offset:5px}
+.book .fx p{color:var(--inkb);font-size:17.5px}
+.book .fx p mark,.book .sc mark{color:var(--inkp)}
+.book .fx .fx-n{color:var(--inkk);font-style:italic}
+.book .scv{background:transparent;border:none;padding:0}
+.book .sc{counter-increment:ex;background:transparent;border:none;border-radius:0;box-shadow:none;overflow:visible;padding:6px 0 14px;border-bottom:1.5px dashed var(--edge)}
+.book .sc-h{background:none;color:var(--inkr);padding:0;justify-content:flex-start;gap:12px}
+.book .sc-t{font:800 18.5px 'Noto Serif Bengali',var(--f)}
+.book .sc-t::before{content:"উদাহরণ " counter(ex,bengali) " — ";color:var(--inkr)}
+.book .sc-f{background:light-dark(#FFF1F2,#3A1520);color:var(--inkr);border:1.5px solid var(--inkr);border-radius:4px;font:800 13.5px 'Noto Serif Bengali',var(--f);padding:0 10px}
+.book .sc-q{margin:8px 0 4px;background:none;border:none;padding:0;font-size:17px;font-weight:600;color:var(--inkk)}
+.book .sc-q b{color:var(--inkr)}
+.book .sc-g{padding:6px 0;gap:18px}
+.book .sc-l{color:var(--inkb);font:800 15.5px 'Noto Serif Bengali',var(--f);text-decoration:underline;text-underline-offset:4px;margin-bottom:2px}
+.book .sc-w ol{list-style:none;padding-left:14px;color:var(--inkb);font-size:16px;line-height:2.1}
+.book .sc-w li{color:var(--inkb)}
+.book .sc-s{border:2.5px solid var(--inkk);border-radius:3px;background:transparent;padding:10px 14px}
+.book .sc-s .sc-l{background:none;color:var(--inkr);padding:0}
+.book .sc-s p{color:var(--inkk);font-weight:700}
+.book .sc-a{display:block;margin:4px 0 0;background:none;border:none;padding:0;color:var(--inkr);font:800 17px 'Noto Serif Bengali',var(--f)}
+.book .sc-n{margin:6px 0 0;background:none;padding:0;color:var(--inkk);font-style:italic}
+.book .sc-n::before{content:"☞ ";color:var(--inkr);font-style:normal}
+@media (max-width:640px){.book .sc-q,.book .sc-g,.book .sc-a,.book .sc-n{margin-left:0;margin-right:0}.book .sc-g{padding:4px 0}}
+
+/* বইয়ের অধ্যায়: পুরো জায়গা জুড়ে বই, প্রশ্ন নিচে */
+.panes:has(.book) .notes{flex:1 1 100%;border-right:0;padding:22px clamp(14px,2.4vw,36px) 40px}
+.panes:has(.book) .qs{flex:1 1 100%;border-top:1px solid var(--line)}
+.panes:has(.book) .book{max-width:none}
+@media (max-width:640px){
+  .panes:has(.book) .notes{margin:0;border-radius:0;box-shadow:none;padding:12px 6px 90px;background:transparent}
+  .book{padding:14px 10px 12px 22px;margin-right:5px;border-radius:4px 12px 12px 4px}
+  .book::before{left:8px}
+  .book .sc-g{gap:10px}
+}
+.book .scv svg{max-width:640px;margin:0 auto}
+
+/* ===== ভোকাবুলারি: অভিধানের পাতার মতো ===== */
+.vg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:0 22px}
+.vc{padding:12px 4px 14px;border-bottom:1.5px dashed light-dark(#E2D5BC,#3A3226);break-inside:avoid}
+.vc-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.vc-w{font:800 21px Georgia,'Times New Roman',serif;color:light-dark(#1E3A8A,#93C5FD);letter-spacing:.01em}
+.vc-p{font:italic 13.5px Georgia,serif;color:light-dark(#7C3AED,#C4B5FD)}
+.vc-m{font:700 16.5px 'Noto Serif Bengali',var(--f);color:light-dark(#B91C1C,#FCA5A5);margin:2px 0 4px}
+.vc-r{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:3px 0}
+.vc-r small{font-size:12px;font-weight:700;color:var(--ink3);margin-right:2px}
+.vy,.vx{font:600 13px Georgia,serif;border-radius:999px;padding:1px 9px}
+.vy{background:light-dark(#DCFCE7,#14301F);color:light-dark(#166534,#86EFAC)}
+.vx{background:light-dark(#FFE4E6,#3A1520);color:light-dark(#9F1239,#FDA4AF)}
+.vc-e{margin:6px 0 0;font:italic 15.5px/1.6 Georgia,serif;color:light-dark(#1F2937,#E5E7EB)}
+.vc-e::before{content:"✎ ";font-style:normal;color:light-dark(#0D9488,#5EEAD4)}
+.vc-e mark{background:light-dark(#FEF3C7,#3D3112);color:inherit;font-weight:700;border-radius:3px;padding:0 2px}
+.vc-b{margin:2px 0 0 18px;font-size:15px;line-height:1.7;color:light-dark(#4B5563,#AAB4C0)}
+.vc-n{margin:6px 0 0;font-size:13.5px;color:light-dark(#92400E,#FCD34D)}
+@media (max-width:640px){.vg{grid-template-columns:1fr}.vc-w{font-size:20px}}
+/* ভোকাবুলারি: প্রতিটি শব্দ আলাদা রঙে */
+.vg{gap:12px 16px}
+.vc{--vk:#2563EB;--vw:light-dark(#EFF6FF,#132036);border:0;border-left:5px solid var(--vk);background:var(--vw);border-radius:6px 14px 14px 6px;padding:12px 14px 13px;box-shadow:0 4px 14px -10px var(--vk)}
+.vc:nth-child(5n+2){--vk:#DB2777;--vw:light-dark(#FDF2F8,#2E1424)}
+.vc:nth-child(5n+3){--vk:#059669;--vw:light-dark(#ECFDF5,#0F2A22)}
+.vc:nth-child(5n+4){--vk:#D97706;--vw:light-dark(#FFFBEB,#2C2210)}
+.vc:nth-child(5n+5){--vk:#7C3AED;--vw:light-dark(#F5F3FF,#211A38)}
+.vc-w{color:var(--vk)}
+.vc-p{color:#fff;background:var(--vk);font-style:normal;font-size:12px;border-radius:999px;padding:0 8px}
+.vc-e::before{color:var(--vk)}
+
+/* ===== পেনসিল দিয়ে গোল করা ===== */
+.pcm{--pcc:#4B5563;border-radius:46% 54% 42% 58% / 62% 44% 56% 38%;padding:1px 5px;margin:0 -2px;
+  box-shadow:0 0 0 1.7px color-mix(in srgb,var(--pcc) 85%,transparent),1.5px -1px 0 1.3px color-mix(in srgb,var(--pcc) 45%,transparent);
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+.pcm-r{--pcc:#DC2626}.pcm-b{--pcc:#2563EB}
+html.pcmode main .notes{touch-action:none;-webkit-user-select:none;user-select:none;cursor:crosshair}
+html.pcmode main .notes .pcm{cursor:pointer}
+.pccv{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:95;display:none}
+.pcbar{position:fixed;z-index:96;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:calc(100vw - 28px)}
+.pcbtn{width:52px;height:52px;border-radius:50%;border:0;background:#FDE68A;box-shadow:0 8px 22px -8px rgba(0,0,0,.45);font-size:24px;cursor:pointer}
+.pcbar.on .pcbtn{background:#F59E0B;outline:3px solid #fff}
+.pcx{display:none;align-items:center;gap:7px;background:var(--sf);border:1px solid var(--line);border-radius:999px;padding:6px 10px;box-shadow:var(--sh)}
+.pcbar.on .pcx{display:flex;flex-wrap:wrap}
+.pcd{width:28px;height:28px;border-radius:50%;border:3px solid #fff;background:var(--c);box-shadow:0 0 0 1.5px var(--line);cursor:pointer}
+.pcd.sel{box-shadow:0 0 0 3px var(--c)}
+.pce{border:1px solid var(--line);background:var(--sf2);border-radius:999px;padding:4px 11px;font:700 13px var(--f);color:var(--ink);cursor:pointer}
+.pce.sel{background:#FEE2E2;border-color:#F87171;color:#B91C1C}
+.pcok{background:var(--ac);color:var(--onac);border-color:var(--ac)}
+.pch{display:none;margin:0;width:100%;font-size:12.5px;font-weight:700;color:var(--ink2);background:var(--sf);border-radius:8px;padding:2px 10px;box-shadow:var(--sh)}
+.pcbar.on .pch{display:block}
+@media (min-width:1001px){.pcbar{left:auto;right:28px;bottom:28px;flex-direction:row-reverse}}
+@media (max-width:1000px){.pcbar{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+@media print{.pcbar{display:none}}
+/* পেনসিলের আন্ডারলাইন: হাতে টানা দাগের মতো */
+.pcm.pcu{box-shadow:none;border-radius:0;padding:0;margin:0;
+  background-image:linear-gradient(transparent,transparent),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5 C 20 3, 40 6.5, 60 4.6 S 100 3.4, 119 5.2' stroke='black' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background:none;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--pcc) 85%,transparent);text-decoration-thickness:2.4px;text-underline-offset:5px;text-decoration-style:wavy;text-decoration-skip-ink:none}
+html.pcmode .fsc{display:none!important}
+.tag.iba{background:light-dark(#EDE9FE,#241B3D);color:light-dark(#6D28D9,#C4B5FD)}

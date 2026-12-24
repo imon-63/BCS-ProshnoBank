@@ -229,6 +229,7 @@
     var notes = '<article class="notes"><div class="chips"><span class="chip t">' + bn(qs.length) + 'টি প্রশ্ন</span>'
       + (hot ? '<span class="chip a">' + bn(hot) + 'টি বহুবার এসেছে</span>' : '') + '<span class="chip">~' + bn(mins) + ' মিনিটের পড়া</span></div>'
       + (R.detail(f.detail) || '<p class="muted">এই সাবটপিকে এখনো বিস্তারিত লেখা হয়নি।</p>')
+      + testCard(s.id)
       + '<nav class="pn">' + (nb.prev ? '<a href="#' + U.toHash(nb.prev.id) + '"><small>আগের</small><b>← ' + esc(nb.prev.name) + '</b></a>' : '<span></span>')
       + (nb.next ? '<a class="nx" href="#' + U.toHash(nb.next.id) + '"><small>পরের</small><b>' + esc(nb.next.name) + ' →</b></a>' : '') + '</nav></article>';
     $('main').innerHTML = head + '<div class="panes">' + notes + '<section class="qs" id="qs" aria-label="প্রশ্ন"></section></div>'
@@ -238,6 +239,7 @@
   function renderQs(f) {
     var sc = scoreOf(f), prac = S.mode === 'prac', items = list(f);
     var h = '<div class="qbar"><button type="button" class="qclose" data-qsheet="close" aria-label="বন্ধ করুন">← নোটে ফিরুন</button><span class="qbt">' + esc((byId[S.sel] || {}).name || '') + '</span></div><div class="qhead"><h2>প্রশ্ন</h2><span class="cnt">' + bn(items.length) + 'টি</span>' + (S.subset ? '<span class="chip a">শুধু ভুলগুলো</span>' : '') + '<span class="sp1"></span><div class="seg" role="group" aria-label="মোড"><button type="button" data-act="read" aria-pressed="' + (S.mode === 'read') + '">উত্তরসহ পড়া</button><button type="button" data-act="prac" aria-pressed="' + (S.mode === 'prac') + '">প্র্যাকটিস মোড</button></div></div>';
+    if (!S.subset && S.sel) h += testCard(S.sel);
     if (prac && sc.tot) {
       var done = sc.ok + sc.wrong;
       h += '<div class="score"><span>স্কোর ' + bn(sc.ok) + '/' + bn(done) + '</span><span class="sb"><i style="width:' + (done ? sc.ok / done * 100 : 0) + '%"></i></span>'
@@ -576,6 +578,54 @@
       exSave(); XS.omr = false; renderExam(); window.scrollTo(0, 0); topMain();
     });
   }
+  /* ---------- টপিক টেস্ট: নোট পড়া শেষে ঐ সাবটপিকের প্রশ্নে টাইমারসহ OMR পরীক্ষা ---------- */
+  var TN = 25;
+  function subPool(sid) { return ((BODY[sid] || {}).questions || []).filter(function (o) { return o.opts && o.opts.length > 1 && o.opts.indexOf(o.a) > -1; }); }
+  function subSec(sid) { var t = topicOf[(byId[sid] || {}).topicId] || {}; return t.groupId === 'g_math' || t.groupId === 'g_iba' ? 60 : 36; }   /* অঙ্কে প্রতি প্রশ্নে ৬০ সেকেন্ড, বাকিতে ৩৬ */
+  function testCard(sid) {
+    var N = subPool(sid).length; if (!N) return '';
+    var ns = [10, 25, 50, 100].filter(function (n) { return n < N; }); ns.push(N);
+    var pick = ns.indexOf(TN) > -1 ? TN : ns[Math.min(1, ns.length - 1)], per = subSec(sid);
+    return '<section class="tcard" data-per="' + per + '" aria-label="টপিক টেস্ট"><div class="tc-h"><span class="tc-o" aria-hidden="true"><i>ক</i><i class="f">খ</i><i>গ</i><i>ঘ</i></span><div><b>পড়া শেষ? এবার টেস্ট দিন</b><small>শুরু চাপলেই টাইমার চলবে · OMR শিটসহ</small></div></div>'
+      + '<div class="tc-n" role="group" aria-label="কয়টি প্রশ্ন">' + ns.map(function (n) { return '<button type="button" data-tn="' + n + '" aria-pressed="' + (n === pick) + '">' + (n === N ? 'সব ' : '') + bn(n) + '</button>'; }).join('') + '</div>'
+      + '<div class="tc-op"><label><input type="checkbox" data-xopt="neg"' + (XS.neg ? ' checked' : '') + '> ভুলে −০.৫</label><label><input type="checkbox" data-xopt="strict"' + (XS.strict ? ' checked' : '') + '> একবার দাগালে বদলানো যাবে না</label></div>'
+      + '<button type="button" class="tc-go" data-tgo="' + sid + '"><span>টেস্ট শুরু করুন</span><b>' + bn(Math.ceil(pick * per / 60)) + ' মিনিট</b></button></section>';
+  }
+  function startSub(sid, k) {
+    var pool = shuffle(subPool(sid).slice()), sm = xmem('seen'), now = Date.now(); if (!pool.length) return;
+    pool = pool.map(function (o, i) { return { o: o, i: i, t: sm[qkey(o)] || 0 }; }).sort(function (a, b) { return a.t - b.t || a.i - b.i; }).slice(0, k);   /* না-দেখা প্রশ্ন আগে */
+    pool = shuffle(pool); pool.forEach(function (x) { sm[qkey(x.o)] = now; }); xmemSet('seen', sm, 6000);
+    EX = { title: byId[sid].name, sub: sid, k: k, full: false, secs: [], ans: {}, neg: XS.neg, strict: XS.strict, dur: pool.length * subSec(sid), start: Date.now(),
+      qs: pool.map(function (x) { var o = x.o; return { q: o.q, opts: o.opts, a: o.a, ex: o.ex || '', note: o.note || '', tag: o.tag || '', src: o.src || '', sid: sid, part: byId[sid].name }; }) };
+    exSave(); XS.omr = false; XS.note = false; qsheet(false);
+    if (location.hash === '#exam') { route(); } else location.hash = 'exam';
+  }
+  function noteDrawer(on) {
+    XS.note = !!on; var d = $('xnote'); if (!d || !EX || !EX.sub) return;
+    var sid = EX.sub, put = function () { if ($('xnote') === d && !d.getAttribute('data-ok')) { d.querySelector('.xn-b').innerHTML = R.detail((BODY[sid] || {}).detail) || ''; d.setAttribute('data-ok', 1); } };
+    if (on) { if (BODY[sid]) put(); else loadTopic(byId[sid].topicId).then(put, function () {}); }
+    d.classList.toggle('open', XS.note); d.setAttribute('aria-hidden', !XS.note); d.inert = !XS.note;
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-tn]');
+    if (t) {
+      TN = +t.getAttribute('data-tn');
+      [].forEach.call(document.querySelectorAll('.tcard'), function (c) {
+        [].forEach.call(c.querySelectorAll('[data-tn]'), function (b) { b.setAttribute('aria-pressed', +b.getAttribute('data-tn') === TN); });
+        c.querySelector('.tc-go b').textContent = bn(Math.ceil(TN * +c.getAttribute('data-per') / 60)) + ' মিনিট';
+      });
+      return;
+    }
+    if ((t = e.target.closest('[data-tgo]'))) {
+      if (EX && exLeft() > 0 && !t.getAttribute('data-sure')) {          /* চলমান পরীক্ষা যেন ভুলে মুছে না যায় */
+        t.setAttribute('data-sure', 1); t.querySelector('span').textContent = 'একটি পরীক্ষা চলছে — বাদ দিয়ে নতুন শুরু?'; return;
+      }
+      var on = t.parentNode.querySelector('[data-tn][aria-pressed="true"]');
+      startSub(t.getAttribute('data-tgo'), on ? +on.getAttribute('data-tn') : 25); return;
+    }
+    if ((t = e.target.closest('[data-tre]'))) { var rs = t.getAttribute('data-tre'), rk = +t.getAttribute('data-k'); loadTopic(byId[rs].topicId).then(function () { startSub(rs, rk); }, function () { U.toast('ইন্টারনেট সংযোগ দেখুন'); }); return; }
+    if ((t = e.target.closest('[data-xnote]'))) noteDrawer(!XS.note);
+  });
   function bubHtml() { var n = EX.qs.length, c = Math.min(20, n), f = Math.floor(answered() / n * c), h = ''; for (var i = 0; i < c; i++) h += '<u' + (i < f ? ' class="f"' : '') + '></u>'; return h; }
   function cntHtml() { return '<span class="xn">' + bn(answered()) + '</span><span class="xd">/' + bn(EX.qs.length) + '</span>'; }
   function pctTxt() { return bn(Math.round(answered() / EX.qs.length * 100)) + '% সম্পন্ন'; }
@@ -617,8 +667,8 @@
         + q.opts.map(function (op, k) { return '<li><span>(' + (R.LET[k] || '') + ')</span> ' + U.inl(op) + '</li>'; }).join('') + '</ol>' + bubbles(n, 'ibub') + '</article>';
     }).join('');
     var RC = 2 * Math.PI * 22;
-    $('main').innerHTML = '<header class="exbar2" id="exbar"><div class="xb-top"><a class="xb-x" href="#home" aria-label="পরীক্ষা থেকে বের হন (পরীক্ষা চলতে থাকবে)">✕</a>'
-      + '<div class="xb-t"><small><span class="live" aria-hidden="true"><i></i></span>LIVE · মডেল টেস্ট চলছে</small><b>' + esc(EX.title) + '</b></div>'
+    $('main').innerHTML = '<header class="exbar2" id="exbar"><div class="xb-top"><a class="xb-x" href="#' + (EX.sub ? U.toHash(EX.sub) : 'home') + '" aria-label="পরীক্ষা থেকে বের হন (পরীক্ষা চলতে থাকবে)">✕</a>'
+      + '<div class="xb-t"><small><span class="live" aria-hidden="true"><i></i></span>LIVE · ' + (EX.sub ? 'টপিক টেস্ট' : 'মডেল টেস্ট') + ' চলছে</small><b>' + esc(EX.title) + '</b></div>'
       + '<button type="button" class="xb-submit" data-xact="submit"><span>জমা দিন</span></button></div>'
       + '<div class="xb-row x6"><div class="x6-tm" id="exring" role="timer" aria-label="সময় বাকি"><b id="extime">' + clock(exLeft()) + '</b></div>'
       + '<div class="x6-om"><div class="x6-l"><span>উত্তর দিয়েছেন</span><b id="excnt">' + bn(answered()) + '/' + bn(EX.qs.length) + '</b></div>'
@@ -627,7 +677,9 @@
       + '<div class="xwrap"><section class="paper">' + paper + '<div class="xend"><button type="button" class="btn pri" data-xact="submit">উত্তরপত্র জমা দিন</button></div></section>'
       + '<aside class="omr' + (XS.omr ? ' open' : '') + '" id="omr"><div class="omrbar"><button type="button" class="qclose" data-xact="omr-close">← প্রশ্নপত্রে ফিরুন</button></div>' + omrSheet() + '</aside></div>'
       + '<button type="button" class="qfab xfab" data-xact="omr-open"><span>OMR শিট</span><b id="exfab">' + bn(answered()) + '/' + bn(EX.qs.length) + '</b></button>'
+      + (EX.sub ? '<button type="button" class="xntab" data-xnote aria-label="নোট দেখুন"><span>নোট</span> ›</button><aside class="xnote" id="xnote" aria-label="নোট" aria-hidden="true" inert><div class="xn-h"><b>' + esc(EX.title) + '</b><button type="button" class="qclose" data-xnote>‹ নোট লুকান</button></div><div class="xn-b"><p class="muted">লোড হচ্ছে…</p></div></aside>' : '')
       + '<div class="xconfirm" id="xconfirm" hidden></div>';
+    document.documentElement.classList.toggle('insub', !!EX.sub); if (EX.sub && XS.note) noteDrawer(true);
     document.documentElement.classList.toggle('omropen', XS.omr);
     document.documentElement.classList.add('inexam');
     (function () { var a = $('exarc'), l = exLeft(); if (a) a.setAttribute('stroke-dashoffset', ((1 - l / EX.dur) * 2 * Math.PI * 22).toFixed(1)); var tp = $('extip'); if (tp) tp.setAttribute('transform', 'rotate(' + (l / EX.dur * 360).toFixed(1) + ' 32 32)'); var rg = $('exring'); if (rg) rg.classList.toggle('low', l <= 300); })();
@@ -697,12 +749,13 @@
     EX.qs.forEach(function (q, n) { var p = EX.ans[n], key = qkey(q); if (p === undefined) return; if (q.opts[p] === q.a) delete wm[key]; else wm[key] = now; });
     xmemSet('wrong', wm, 3000);
     var secs = Math.min(EX.dur, Math.round((Date.now() - EX.start) / 1000));
-    EXR = { title: EX.title, qs: EX.qs, ans: EX.ans, neg: EX.neg, ok: ok, wrong: wrong, n: EX.qs.length, by: by, secs: secs, at: Date.now(),
+    EXR = { title: EX.title, sub: EX.sub || '', k: EX.k || 0, qs: EX.qs, ans: EX.ans, neg: EX.neg, ok: ok, wrong: wrong, n: EX.qs.length, by: by, secs: secs, at: Date.now(),
       marks: ok - (EX.neg ? wrong * 0.5 : 0), auto: !!auto };
     U.store.set('bcsn-exam-last', EXR);
     (P.exams = P.exams || []).unshift({ title: EXR.title, n: EXR.n, ok: ok, wrong: wrong, marks: EXR.marks, secs: secs, at: EXR.at });
+    if (EX.sub) P.res[EX.sub] = { ok: ok, wrong: wrong, tot: EX.qs.length, at: Date.now() };
     P.exams = P.exams.slice(0, 30); save();
-    EX = null; exSave(); XS.omr = false; document.documentElement.classList.remove('omropen', 'inexam');
+    EX = null; exSave(); XS.omr = false; document.documentElement.classList.remove('omropen', 'inexam', 'insub');
     if (auto && !quiet) U.toast('সময় শেষ — উত্তরপত্র জমা হয়েছে');
     if (location.hash === '#exam-result') route(); else location.hash = 'exam-result';
   }
@@ -728,13 +781,13 @@
       return XS.rf === 'a' || XS.rf === st;
     });
     var msg = r.marks >= r.n * 0.6 ? 'চমৎকার! কাট-মার্কের ওপরে আছেন।' : r.marks >= r.n * 0.45 ? 'ভালো — আরেকটু হলেই নিরাপদ।' : 'দুর্বল অংশগুলোর নোট আবার পড়ে নিন।';
-    $('main').innerHTML = '<header class="top"><div class="tl"><p class="crumb"><a href="#exam">← মডেল টেস্ট</a></p><h1>ফলাফল · ' + esc(r.title) + '</h1></div></header><div class="res">'
+    $('main').innerHTML = '<header class="top"><div class="tl"><p class="crumb">' + (r.sub && byId[r.sub] ? '<a href="#' + U.toHash(r.sub) + '">← নোটে ফিরুন</a>' : '<a href="#exam">← মডেল টেস্ট</a>') + '</p><h1>ফলাফল · ' + esc(r.title) + '</h1></div></header><div class="res">'
       + '<section class="rhero"><div class="xbig"><b>' + bn(r.marks) + '</b><small>' + bn(r.n) + ' নম্বরের মধ্যে</small></div><div><p class="rk">' + (r.auto ? 'সময় শেষে স্বয়ংক্রিয়ভাবে জমা' : 'উত্তরপত্র জমা হয়েছে') + '</p><h2>' + msg + '</h2><div class="pills">'
       + '<span>✓ ' + bn(r.ok) + ' সঠিক</span><span>✕ ' + bn(r.wrong) + ' ভুল' + (r.neg ? ' (−' + bn(r.wrong * 0.5) + ')' : '') + '</span><span>○ ' + bn(skip) + ' ফাঁকা</span><span>সময় ' + clock(r.secs) + '</span></div></div></section>'
       + '<div class="kpis"><div class="kpi"><small>নির্ভুলতা</small><b>' + bn(acc) + '%</b><span>যতগুলোর উত্তর দিয়েছেন</span></div><div class="kpi"><small>প্রতি প্রশ্নে গড়</small><b>' + bn(r.ok + r.wrong ? Math.round(r.secs / (r.ok + r.wrong)) : 0) + ' সে.</b><span>বিসিএসে লক্ষ্য ৩৬ সে.</span></div></div>'
       + '<section class="card"><div class="ch"><h2>অংশভিত্তিক নম্বর</h2></div><div class="hist">' + parts + '</div></section>'
       + '<section class="card"><div class="ch"><h2>আপনার OMR — সঠিক উত্তরসহ</h2></div><p class="ohint">সবুজ ভরাট = সঠিক · লাল ভরাট = ভুল · সবুজ রিং = সঠিক উত্তর (যেটা দাগাননি)</p><div class="ogrid res-o">' + cols.join('') + '</div></section>'
-      + '<div class="ra"><a class="btn pri" href="#exam" data-xact="again">নতুন মডেল টেস্ট</a></div>'
+      + '<div class="ra">' + (r.sub && byId[r.sub] ? '<button type="button" class="btn pri" data-tre="' + r.sub + '" data-k="' + (r.k || 25) + '">আবার টেস্ট দিন</button><a class="btn" href="#' + U.toHash(r.sub) + '">নোট আবার পড়ুন</a>' : '<a class="btn pri" href="#exam" data-xact="again">নতুন মডেল টেস্ট</a>') + '</div>'
       + '<div class="ch"><h2 class="h2">প্রশ্ন ও ব্যাখ্যা</h2><div class="seg" role="group" aria-label="ফিল্টার">' + RF.map(function (f) { return '<button type="button" data-rf="' + f[1] + '" aria-pressed="' + (XS.rf === f[1]) + '">' + f[0] + '</button>'; }).join('') + '</div></div>'
       + '<div class="wq">' + (list.map(function (x) { return R.q(x.q, x.n, x.p === undefined ? 'read' : 'prac', x.p); }).join('') || '<p class="muted">এই তালিকায় কোনো প্রশ্ন নেই।</p>') + '</div></div>';
   }
@@ -803,7 +856,7 @@
     if (!ME) { S.view = 'login'; renderTree(); renderMe(); renderLogin(); return; }
     if (ME.admin && (h === 'admin' || !h || h === 'profile')) { S.view = 'admin'; renderTree(); renderMe(); renderAdmin(); window.scrollTo(0, 0); return; }
     if (S.qopen && !hashMap[h]) qsheet(false);
-    if (h !== 'exam') document.documentElement.classList.remove('omropen', 'inexam');
+    if (h !== 'exam') document.documentElement.classList.remove('omropen', 'inexam', 'insub');
     if (h === 'profile') { S.view = 'profile'; }
     else if (h === 'exam') { S.view = 'exam'; }
     else if (h === 'exam-result') { S.view = 'examres'; }

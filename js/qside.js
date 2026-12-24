@@ -17,7 +17,7 @@
     }
     var n = count(), open = document.documentElement.classList.contains('qside');
     tab.hidden = !has || open;
-    tab.innerHTML = '<span class="qtab-i">‹</span><span class="qtab-t">প্রশ্ন অনুশীলন</span>' + (n && n !== '০' ? '<b>' + n + '</b>' : '');
+    tab.innerHTML = '<span class="qtab-i">‹</span><span class="qtab-t">প্রশ্ন<br>অনুশীলন</span>' + (n && n !== '০' ? '<b>' + n + '</b>' : '');
     tab.setAttribute('aria-label', 'প্রশ্নের প্যানেল খুলুন');
     if (qs && !qs.querySelector('.qside-x')) {
       var x = document.createElement('button'); x.type = 'button'; x.className = 'qside-x'; x.textContent = 'বন্ধ করুন ›';

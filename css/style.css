@@ -1174,3 +1174,42 @@ html.pcmode .fsc{display:none!important}
 .book .fx{background:var(--kw);border:2.5px solid var(--k);border-radius:14px;box-shadow:0 8px 20px -16px var(--k)}
 .book .fx-h{color:#fff;background:var(--k);border-radius:8px;padding:2px 12px;text-decoration:none;font-size:17px}
 .book .fx p{color:var(--kd)}
+
+/* ===== টপিক টেস্ট ===== */
+.tcard{position:relative;overflow:hidden;display:grid;gap:14px;padding:20px;border-radius:22px;color:#fff;background:linear-gradient(120deg,#312E81,#6D28D9 48%,#DB2777);box-shadow:0 18px 36px -22px #6D28D9}
+.tcard::after{content:"";position:absolute;right:-60px;top:-90px;width:210px;height:210px;border-radius:50%;background:radial-gradient(circle,rgba(251,191,36,.5),transparent 70%);pointer-events:none}
+.tcard>*{position:relative;z-index:1}
+.tc-h{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.tc-h b{display:block;font-size:19px;line-height:1.4}.tc-h small{color:#E9D5FF;font-size:13.5px}
+.tc-o{display:flex;gap:5px}.tc-o i{width:26px;height:26px;border-radius:50%;border:2px solid #FBCFE8;display:grid;place-items:center;font:700 12px var(--f)}.tc-o .f{background:#FBBF24;border-color:#FBBF24;color:#3B0764}
+.tc-n{display:flex;flex-wrap:wrap;gap:8px}
+.tc-n button{min-width:58px;min-height:44px;padding:4px 14px;border-radius:14px;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;font:700 15.5px var(--f);cursor:pointer}
+.tc-n button[aria-pressed=true]{background:#fff;color:#6D28D9;border-color:#fff}
+.tc-op{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}.tc-op label{display:flex;align-items:center;gap:7px;min-height:32px;cursor:pointer}.tc-op input{width:18px;height:18px;accent-color:#FBBF24}
+.tc-go{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:8px 10px 8px 22px;border:0;border-radius:18px;background:linear-gradient(135deg,#FDE68A,#FBBF24 55%,#F59E0B);color:#3B0764;font:800 17px var(--f);text-align:left;cursor:pointer}
+.tc-go b{flex:none;background:rgba(255,255,255,.6);border-radius:12px;padding:5px 12px;font-size:14px}
+.tcard button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+html.insub .xop{list-style:none}
+html.insub .xop li span{font-weight:800;color:#2563EB}
+html.insub .xop li:nth-child(4n+2) span{color:#DB2777}html.insub .xop li:nth-child(4n+3) span{color:#059669}html.insub .xop li:nth-child(4n+4) span{color:#C2410C}
+html.insub .xq{border-top:4px solid #2563EB}
+html.insub .xq:nth-of-type(4n+2){border-top-color:#DB2777}html.insub .xq:nth-of-type(4n+3){border-top-color:#059669}html.insub .xq:nth-of-type(4n+4){border-top-color:#D97706}
+.xntab{position:fixed;left:0;top:50%;z-index:70;transform:translateY(-50%);border:0;border-radius:0 14px 14px 0;padding:14px 7px;background:linear-gradient(180deg,#7C3AED,#DB2777);color:#fff;font:800 14px var(--f);cursor:pointer;box-shadow:6px 8px 22px -10px #7C3AED}
+.xntab span{writing-mode:vertical-rl;display:inline-block}
+.xnote{position:fixed;left:0;top:0;bottom:0;z-index:97;width:min(760px,100vw);background:var(--sf);transform:translateX(-102%);visibility:hidden;transition:transform .28s ease,visibility 0s .28s;overflow-y:auto;overscroll-behavior:contain;padding:0 18px calc(30px + env(safe-area-inset-bottom,0px));box-shadow:20px 0 50px -30px #000}
+.xnote.open{transform:none;visibility:visible;transition:transform .28s ease}
+.xn-h{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--sf);padding:calc(12px + env(safe-area-inset-top,0px)) 0 12px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.xn-h .qclose{border:1px solid var(--line);background:var(--sf2);border-radius:12px;padding:8px 14px;font:700 14px var(--f);color:var(--ink);cursor:pointer;flex:none}
+.xn-b{display:flex;flex-direction:column;gap:16px}
+@media (min-width:1001px){
+  html.insub .app{grid-template-columns:0 minmax(0,1fr)}
+  html.insub .side{visibility:hidden;overflow:hidden;border-right:0}
+  html.insub .sidetog{display:none}
+  html.insub .main{padding-left:34px}
+  html.insub .paper{max-width:none}
+}
+@media (prefers-reduced-motion:reduce){.xnote,.xnote.open{transition:none}}
+.xntab{padding:12px 9px 12px 8px}.xntab span{writing-mode:horizontal-tb}
+@media (min-width:1001px){.qtab-t{writing-mode:horizontal-tb;letter-spacing:0;line-height:1.45;font-size:14px}}
+@media (max-width:1000px){.xntab{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:none;min-height:48px}}
+html.inexam .pcbar{display:none}
+@media (min-width:1001px){html.insub .omr .obub{gap:12px}html.insub .omr .bub{width:34px;height:34px;font-size:14px}}

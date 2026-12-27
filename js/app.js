@@ -35,7 +35,15 @@
   }
 
   /* ---------- বিষয়ের রং ও চিহ্ন ---------- */
-  var MARK = { g_past: 'প্র', g_bd: 'বা', g_intl: 'আ', g_geo: 'ভূ', g_bank: '৳', g_sci: 'বি', g_eng: 'En', g_bangla: 'অ', g_math: 'গ', g_ethics: 'নৈ', g_law: 'আই', g_current: 'সা', g_sports: 'খে' };
+  var MARK = { g_nsi: 'NSI', g_iba: 'IBA', g_past: 'প্র', g_bd: 'বা', g_intl: 'আ', g_geo: 'ভূ', g_bank: '৳', g_sci: 'বি', g_eng: 'En', g_bangla: 'অ', g_math: 'গ', g_ethics: 'নৈ', g_law: 'আই', g_current: 'সা', g_sports: 'খে' };
+  /* প্রতিটি বিষয়ের নিজের রঙের জগৎ: [পটভূমি, লেখা, ভরাট বৃত্ত, সাদার ওপর অ্যাকসেন্ট] */
+  var PAL = { g_past: ['#0E5FD8', '#FFFFFF', '#FFD84A', '#0E5FD8'], g_nsi: ['#1B1F23', '#FFFFFF', '#FF5C8A', '#2B3238'], g_bd: ['#00805E', '#FFFFFF', '#FF6B62', '#00704F'], g_intl: ['#0A7FA8', '#FFFFFF', '#FFE08A', '#08688A'],
+    g_geo: ['#9BE3D3', '#07302A', '#07302A', '#0B6B63'], g_bank: ['#FFD84A', '#1B1A05', '#1B1A05', '#8A6400'], g_iba: ['#12405E', '#FFFFFF', '#6FE0C8', '#12405E'], g_sci: ['#D1401A', '#FFFFFF', '#FFE08A', '#B93312'],
+    g_eng: ['#C81E5E', '#FFFFFF', '#FFD3E2', '#C81E5E'], g_bangla: ['#8F1027', '#FFFFFF', '#FFD84A', '#8F1027'], g_math: ['#FFB3CC', '#4A0822', '#C81E5E', '#A81650'], g_ethics: ['#CBE6F8', '#0B2C44', '#0E5FD8', '#0B5FA0'],
+    g_law: ['#3A2417', '#FFFFFF', '#F2B705', '#6B3F22'], g_current: ['#FF7A45', '#2B0E02', '#2B0E02', '#B9440F'], g_sports: ['#C6EA5A', '#1E2A04', '#1E2A04', '#4E6B0A'] };
+  function pal(gid) { var p = PAL[gid] || PAL.g_past; return '--cb:' + p[0] + ';--ci:' + p[1] + ';--cf:' + p[2] + ';--cg:' + (lum(p[2]) > .32 ? '#053B33' : '#FFFFFF') + ';--ca:' + p[3]; }
+  function lum(h) { var n = parseInt(h.slice(1), 16), f = function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(n >> 16) + .7152 * f(n >> 8 & 255) + .0722 * f(n & 255); }
+  function gHash(gid) { return '#' + U.toHash(gid); }
   function gIdx(gid) { for (var i = 0; i < G.length; i++) if (G[i].id === gid) return i; return 0; }
   function gMark(g) { return MARK[g.id] || String(g.name || '?').slice(0, 1); }
 
@@ -108,7 +116,7 @@
     var r = (size - stroke) / 2, c = 2 * Math.PI * r, d = (p * c).toFixed(1);
     return '<svg class="ring" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="' + esc(label) + '">'
       + '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" class="rt" stroke-width="' + stroke + '"/>'
-      + '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" class="rv" stroke-width="' + stroke + '" stroke-linecap="round" stroke-dasharray="' + d + ' ' + c.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>';
+      + '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" class="rv" stroke-width="' + stroke + '"' + (p > 0 ? ' stroke-linecap="round"' : '') + ' stroke-dasharray="' + d + ' ' + c.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>';
   }
   var ICON = {
     done: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" class="i-done"/><path d="M5 8.3l2 2 4-4.3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -176,30 +184,98 @@
     var last = byId[P.last] || byId[ORDER[0]];
     var lt = last && topicOf[last.topicId], lg = lt && groupOf[lt.groupId];
     var weak = ORDER.filter(function (id) { return status(id) === 'weak'; }).slice(0, 4);
-    var h = '<div class="home">'
-      + '<section class="hero"><div class="ht"><p class="eyebrow">বিসিএস প্রিলিমিনারি · ব্যাংক · সরকারি চাকরি</p>'
-      + '<h1>' + (ME ? esc(ME.name) + ', আজ কোন সাবটপিক শেষ করবেন?' : 'আজ কোন সাবটপিক শেষ করবেন?') + '</h1>'
-      + '<p class="hs">' + bn(G.length) + 'টি বিষয়, ' + bn(T.length) + 'টি টপিক, ' + bn(SUBS.length) + 'টি সাবটপিক আর ' + bn(nq.toLocaleString('en-IN')) + 'টি প্রশ্ন — প্রতিটির নোট ও ব্যাখ্যাসহ।</p>'
-      + (last ? '<a class="cont" href="#' + U.toHash(last.id) + '"><span><small>' + (P.last ? 'যেখানে ছিলেন' : 'শুরু করুন') + ' · ' + esc(lg ? lg.name : '') + '</small><b>' + esc(last.name) + '</b></span><span class="go">পড়ুন →</span></a>' : '')
-      + '</div><div class="hr">' + ring(p, 168, 16, bn(Math.round(p * 100)) + '% সম্পন্ন') + '<div class="hrt"><b>' + bn(Math.round(p * 100)) + '%</b><small>' + bn(n) + '/' + bn(ORDER.length) + ' সাবটপিক</small></div></div></section>';
+    var np = SUBS.filter(function (s) { return s.paper || s.topicId === 't_past_bcs'; }).length;
+    var fs = function (tid) { var a = subsOf(tid); return a.length ? '#' + U.toHash(a[0].id) : '#home'; };
+    var pcT = bn(Math.round(p * 100)) + '%';
+    var h = '<div class="home"><section class="hero2"><div class="omrf" data-omr aria-hidden="true"></div><div class="h2in">'
+      + '<h1>' + (ME ? '<span class="nm">' + esc(ME.name) + ',</span>আজ কোন বৃত্তটা ভরাট হবে?' : 'আজ কোন বৃত্তটা ভরাট হবে?') + '</h1>'
+      + '<p class="h2s"><b>' + bn(nq.toLocaleString('en-IN')) + '</b> প্রশ্ন, <b>' + bn(np) + '</b>টি আসল প্রশ্নপত্র আর <b>' + bn(SUBS.length) + '</b>টি সাবটপিকের নোট। বিসিএস, ব্যাংক ও NSI এক জায়গায়।</p>'
+      + '<button type="button" class="h2f" data-find><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>কোন টপিক পড়বেন? খুঁজুন</span></button>'
+      + '<div class="h2a">' + (last ? '<a class="h2go" href="#' + U.toHash(last.id) + '"><span><small>' + (P.last ? 'যেখানে ছিলেন' : 'এখান থেকে শুরু করুন') + '</small><b>' + esc(last.name) + '</b></span><i aria-hidden="true">→</i></a>' : '')
+      + '<a class="h2pr" href="#profile">' + ring(p, 54, 6, pcT + ' সম্পন্ন') + '<span><b>' + pcT + '</b><small>' + bn(n) + '/' + bn(ORDER.length) + ' শেষ</small></span></a></div></div></section>';
+    h += '<section class="duo"><div class="daily" id="daily"></div><nav class="quick" aria-label="দ্রুত প্রবেশ">'
+      + '<a class="qk k-ex" href="#exam"><b>মডেল টেস্ট</b><small>আসল OMR শিটে, ঘড়ি ধরে</small><span class="qk-o" aria-hidden="true"><u></u><u class="f"></u><u></u><u></u></span></a>'
+      + '<a class="qk k-nsi" href="#g-nsi"><b>NSI AD</b><small>২২টি বিগত প্রশ্নপত্র ও কৌশল</small></a>'
+      + '<a class="qk k-ms" href="' + fs('t_mshort') + '" data-gopen="g_math"><b>গণিত শর্টকাট</b><small>২০ অধ্যায়, ধাপে ধাপে</small></a>'
+      + '<a class="qk k-es" href="' + fs('t_eshort') + '" data-gopen="g_eng"><b>English শর্টকাট</b><small>Tense থেকে Literature</small></a></nav></section>';
     if (weak.length) {
       h += '<section class="weakbox"><h2>আবার দেখা দরকার</h2><div class="wl">' + weak.map(function (id) {
         var s = byId[id], r = P.res[id];
         return '<a href="#' + U.toHash(id) + '"><b>' + esc(s.name) + '</b><small>শেষবার ' + bn(r.ok) + '/' + bn(r.ok + r.wrong) + ' সঠিক</small></a>';
       }).join('') + '</div></section>';
     }
-    h += '<a class="mapcard" href="#map"><span class="mi" aria-hidden="true">🗺️</span><span><b>বিশ্ব মানচিত্র — BCS ভূগোল</b><small>দেশ-রাজধানী, মহাসাগর, সাগর, প্রণালী, নদী, পর্বত ও মরুভূমি এক মানচিত্রে; চাপ দিলেই তথ্য</small></span><span class="go">দেখুন →</span></a>';
-    h += '<h2 class="h2">বিষয়সমূহ</h2><div class="ggrid">' + G.map(function (g) {
-      var tps = topicsOf(g.id), all = 0, dn = 0, q = 0, first = null;
-      tps.forEach(function (t) { subsOf(t.id).forEach(function (s) { all++; q += s.nq || 0; if (P.done[s.id]) dn++; if (!first) first = s.id; }); });
-      var pc = all ? Math.round(dn / all * 100) : 0;
-      return '<a class="gcard c' + (gIdx(g.id) % 6) + '" href="#' + (first ? U.toHash(first) : 'home') + '" data-gopen="' + esc(g.id) + '">'
-        + '<span class="gm">' + esc(gMark(g)) + '</span><b>' + esc(g.name) + '</b>'
-        + '<small>' + bn(tps.length) + ' টপিক · ' + bn(all) + ' সাবটপিক · ' + bn(q.toLocaleString('en-IN')) + ' প্রশ্ন</small>'
-        + '<span class="bar"><i style="width:' + pc + '%"></i></span><span class="pc">' + bn(pc) + '% শেষ</span></a>';
-    }).join('') + '</div><p class="fine">' + (ME ? 'অগ্রগতি “' + esc(ME.name) + '” নামে জমা থাকে' + (window.claude ? ' — অন্য ডিভাইসে একই নাম দিয়ে ঢুকলে ফিরে পাবেন।' : ' (এই ব্রাউজারে)।') : '') + '</p></div>';
+    h += '<h2 class="h2">বিষয় বেছে নিন</h2><div class="mosaic">' + G.map(function (g) {
+      var all = 0, dn = 0, q = 0;
+      topicsOf(g.id).forEach(function (t) { subsOf(t.id).forEach(function (s) { all++; q += s.nq || 0; if (P.done[s.id]) dn++; }); });
+      var row = ''; for (var k = 0; k < 10; k++) row += '<u' + (all && k < Math.round(dn / all * 10) ? ' class="f"' : '') + '></u>';
+      return '<a class="mz" style="' + pal(g.id) + '" href="' + gHash(g.id) + '"><span class="mz-g" aria-hidden="true">' + esc(gMark(g)) + '</span><b>' + esc(g.name) + '</b><small>' + bn(q.toLocaleString('en-IN')) + ' প্রশ্ন</small><span class="mz-p" role="img" aria-label="' + bn(all ? Math.round(dn / all * 100) : 0) + '% শেষ">' + row + '</span></a>';
+    }).join('') + '</div>';
+    h += '<a class="mapcard" href="#map"><span class="mi" aria-hidden="true">🗺️</span><span><b>বিশ্ব মানচিত্র</b><small>দেশ-রাজধানী, সাগর, প্রণালী, নদী ও পর্বত; চাপ দিলেই তথ্য</small></span><span class="go">দেখুন →</span></a>'
+      + '<p class="fine">' + (ME ? 'অগ্রগতি “' + esc(ME.name) + '” নামে জমা থাকে' + (window.claude ? '। অন্য ডিভাইসে একই নাম দিয়ে ঢুকলে ফিরে পাবেন।' : ' (এই ব্রাউজারে)।') : '') + '</p></div>';
     $('main').innerHTML = h;
+    if (window.OMRF) window.OMRF.mount($('main').querySelector('[data-omr]'));
+    renderDaily();
   }
+
+  /* ---------- বিষয়ের নিজের পাতা ---------- */
+  function renderSubject() {
+    var g = groupOf[S.gid]; if (!g) return renderHome();
+    var tps = topicsOf(g.id), all = 0, dn = 0, q = 0, next = null, first = null;
+    tps.forEach(function (t) { subsOf(t.id).forEach(function (s) { all++; q += s.nq || 0; if (P.done[s.id]) dn++; else if (!next) next = s; if (!first) first = s; }); });
+    var last = byId[P.last], lt = last && topicOf[last.topicId]; if (last && lt && lt.groupId === g.id && !P.done[last.id]) next = last;
+    var go = next || first, i = G.indexOf(g), pv = G[(i + G.length - 1) % G.length], nx = G[(i + 1) % G.length];
+    $('main').innerHTML = '<div class="subj" style="' + pal(g.id) + '"><header class="sj-c"><div class="omrf" data-omr aria-hidden="true"></div><div class="sj-in"><p class="crumb"><a href="#home">হোম</a></p><h1>' + esc(g.name) + '</h1>'
+      + '<p class="sj-s"><b>' + bn(q.toLocaleString('en-IN')) + '</b> প্রশ্ন · <b>' + bn(tps.length) + '</b> টপিক · <b>' + bn(dn) + '/' + bn(all) + '</b> সাবটপিক শেষ</p>'
+      + (go ? '<a class="sj-go" href="#' + U.toHash(go.id) + '"><span><small>' + (dn || (last && go === last) ? 'চালিয়ে যান' : 'শুরু করুন') + '</small><b>' + esc(go.name) + '</b></span><i aria-hidden="true">→</i></a>' : '') + '</div></header>'
+      + '<div class="sj-b">' + tps.map(function (t) {
+        var ss = subsOf(t.id), d = ss.filter(function (s) { return P.done[s.id]; }).length, tq = ss.reduce(function (x, s) { return x + (s.nq || 0); }, 0);
+        return '<section class="tcol"><header><h2>' + esc(t.name) + '</h2><small>' + bn(tq.toLocaleString('en-IN')) + ' প্রশ্ন · ' + bn(d) + '/' + bn(ss.length) + ' শেষ</small></header><ol>' + ss.map(function (s, k) {
+          var st = status(s.id);
+          return '<li><a class="srow ' + st + '" href="#' + U.toHash(s.id) + '"><i>' + (st === 'done' ? '✓' : bn(k + 1)) + '</i><span>' + esc(s.name) + '</span><small>' + (st === 'weak' ? 'দুর্বল' : s.nq ? bn(s.nq) : '') + '</small></a></li>';
+        }).join('') + '</ol></section>';
+      }).join('') + '</div><nav class="sj-n"><a style="' + pal(pv.id) + '" href="' + gHash(pv.id) + '"><small>আগের বিষয়</small><b>' + esc(pv.name) + '</b></a><a style="' + pal(nx.id) + '" href="' + gHash(nx.id) + '"><small>পরের বিষয়</small><b>' + esc(nx.name) + '</b></a></nav></div>';
+    if (window.OMRF) window.OMRF.mount($('main').querySelector('[data-omr]'), false, { words: [gMark(g)], pal: PAL[g.id] });
+  }
+
+  /* ---------- আজকের ৫: প্রতিদিন নতুন পাঁচটি প্রশ্ন, টানা কত দিন তা জমা থাকে ---------- */
+  var DT = ['t_mukti', 't_eprep', 't_countries', 't_bbanan', 't_sangbidhan', 't_etense', 't_un', 't_bd_brit', 't_ecorr', 't_bdhist', 't_award', 't_esva', 't_geo_phys', 't_bd_pak', 't_eshort', 't_env', 't_earticle', 't_energy'], DQ = null;
+  function dayNo(d) { d = d || new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5); }
+  function dStore(v) { var k = 'bcsn-daily-' + (ME ? ME.id : 'x'); if (v) U.store.set(k, v); return v || U.store.get(k, { day: 0, ans: [], streak: 0, lastDone: 0 }); }
+  function renderDaily() {
+    var el = $('daily'); if (!el) return; var td = dayNo();
+    if (!DQ || DQ.day !== td) {
+      el.innerHTML = '<div class="dl-h"><b>আজকের ৫</b></div><p class="muted">প্রশ্ন আনা হচ্ছে…</p>';
+      var ts = [DT[td % DT.length], DT[(td * 5 + 3) % DT.length]].filter(function (t) { return topicOf[t]; });
+      Promise.all(ts.map(function (t) { return loadTopic(t); })).then(function () {
+        var pool = mcqsOf(ts).filter(function (c) { return c.o.q.length < 130 && c.o.opts.length === 4 && c.o.opts.every(function (x) { return x.length < 60; }); }), s = td * 7919 + 13, out = [];
+        while (out.length < 5 && pool.length) { s = (s * 1103515245 + 12345) & 0x7fffffff; out.push(pool.splice(s % pool.length, 1)[0].o); }
+        DQ = { day: td, qs: out }; renderDaily();
+      }, function () { el.innerHTML = '<div class="dl-h"><b>আজকের ৫</b></div><p class="muted">ইন্টারনেট সংযোগ দেখে পাতাটি আবার খুলুন।</p>'; });
+      return;
+    }
+    var d = dStore(); if (d.day !== td) { d.day = td; d.ans = []; }
+    var i = d.view != null && d.view < d.ans.length ? d.view : d.ans.length, done = i >= DQ.qs.length, ok = 0;
+    d.ans.forEach(function (a, k) { if (DQ.qs[k] && DQ.qs[k].opts[a] === DQ.qs[k].a) ok++; });
+    var st = d.lastDone >= td - 1 ? d.streak : 0;
+    var dots = DQ.qs.map(function (q, k) { var a = d.ans[k]; return '<u class="' + (a === undefined ? (k === i ? 'cur' : '') : q.opts[a] === q.a ? 'ok' : 'no') + '"></u>'; }).join('');
+    var h = '<div class="dl-h"><b>আজকের ৫</b><span class="dl-d" aria-label="' + bn(d.ans.length) + '/৫ উত্তর দেওয়া">' + dots + '</span>' + (st ? '<span class="dl-s">টানা ' + bn(st) + ' দিন</span>' : '') + '</div>';
+    if (done) h += '<div class="dl-e"><strong>' + bn(ok) + '/' + bn(DQ.qs.length) + '</strong><p>' + (ok === DQ.qs.length ? 'নিখুঁত! কাল আবার আসুন, ধারাটা ভাঙবেন না।' : ok >= 3 ? 'ভালো শুরু। কাল নতুন পাঁচটি আসবে।' : 'ভুলগুলোই কাল কাজে লাগবে। আজ একটা নোট পড়ে নিন।') + '</p></div>';
+    else {
+      var q = DQ.qs[i], a = d.ans[i], an = a !== undefined;
+      h += '<p class="dl-q">' + U.inl(q.q) + '</p><div class="dl-o">' + q.opts.map(function (o, k) {
+        var c = !an ? '' : o === q.a ? ' ok' : k === a ? ' no' : ' rest';
+        return '<button type="button" class="' + c + '" data-dq="' + k + '"' + (an ? ' disabled' : '') + '><i>' + 'কখগঘ'[k] + '</i><span>' + esc(o) + '</span></button>';
+      }).join('') + '</div>' + (an ? '<button type="button" class="dl-n" data-dn="1">' + (i + 1 < DQ.qs.length ? 'পরের প্রশ্ন →' : 'ফলাফল দেখুন →') + '</button>' : '');
+    }
+    el.innerHTML = h;
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-dq]'), n = e.target.closest('[data-dn]'); if (!b && !n) return;
+    var d = dStore(), td = dayNo(); if (d.day !== td) { d.day = td; d.ans = []; }
+    if (b) { d.view = d.ans.length; d.ans.push(+b.getAttribute('data-dq')); if (DQ && d.ans.length === DQ.qs.length && d.lastDone !== td) { d.streak = d.lastDone === td - 1 ? d.streak + 1 : 1; d.lastDone = td; } }
+    else d.view = null;
+    dStore(d); renderDaily();
+  });
 
   /* ---------- পড়ার পাতা ---------- */
   function full(s) { var b = BODY[s.id]; if (!b) return null; var o = {}, k; for (k in s) o[k] = s[k]; for (k in b) o[k] = b[k]; return o; }
@@ -214,8 +290,10 @@
   function renderStudy() {
     var s = byId[S.sel]; if (!s) return renderHome();
     var t = topicOf[s.topicId], g = t && groupOf[t.groupId], f = full(s);
-    var head = '<header class="top"><div class="tl"><p class="crumb"><a href="#home">হোম</a> › ' + esc(g ? g.name : '') + ' › ' + esc(t ? t.name : '') + '</p><h1>' + esc(s.name) + '</h1></div>'
-      + '<div class="tr"><button type="button" class="btn' + (P.done[s.id] ? ' on' : '') + '" data-act="done">' + (P.done[s.id] ? '✓ পড়া শেষ' : 'পড়া শেষ চিহ্নিত করুন') + '</button></div></header>';
+    var sib = t ? subsOf(t.id) : [], nqs = s.nq || 0;
+    var head = '<header class="cov" style="' + pal(g && g.id) + '"><div class="cov-in"><p class="crumb"><a href="#home">হোম</a> › ' + (g ? '<a href="' + gHash(g.id) + '">' + esc(g.name) + '</a>' : '') + ' › ' + esc(t ? t.name : '') + '</p><h1>' + esc(s.name) + '</h1>'
+      + '<nav class="sibs" aria-label="এই টপিকের সাবটপিক">' + sib.map(function (x, k) { return '<a class="' + status(x.id) + (x.id === s.id ? ' cur' : '') + '" href="#' + U.toHash(x.id) + '" title="' + esc(x.name) + '" aria-label="' + esc(x.name) + '"' + (x.id === s.id ? ' aria-current="page"' : '') + '>' + (P.done[x.id] ? '✓' : bn(k + 1)) + '</a>'; }).join('') + '</nav></div></header>'
+      + '<div class="stabs" style="' + pal(g && g.id) + '"><div class="stabs-in"><button type="button" data-qsheet="close" class="st-n">নোট</button>' + (nqs ? '<button type="button" data-qsheet="open" class="st-q">প্রশ্ন ও টেস্ট <b>' + bn(nqs) + '</b></button>' : '') + '<span class="sp1"></span><button type="button" class="st-d' + (P.done[s.id] ? ' on' : '') + '" data-act="done">' + (P.done[s.id] ? '✓ পড়া শেষ' : 'পড়া শেষ?') + '</button></div></div>';
     if (!f) {
       $('main').innerHTML = head + '<div class="loading"><span class="sp"></span>লোড হচ্ছে…</div>';
       var sid = s.id;
@@ -226,15 +304,15 @@
     }
     var qs = f.questions || [], words = String(f.detail || '').split(/\s+/).length, mins = Math.max(2, Math.round(words / 160));
     var nb = neighbours(s.id), hot = qs.filter(function (o) { return R.tagKey(o.tag) === 'hot'; }).length;
-    var notes = '<article class="notes"><div class="chips"><span class="chip t">' + bn(qs.length) + 'টি প্রশ্ন</span>'
+    var notes = '<article class="notes"><div class="chips"><span class="chip t"' + (qs.length ? '' : ' hidden') + '>' + bn(qs.length) + 'টি প্রশ্ন</span>'
       + (hot ? '<span class="chip a">' + bn(hot) + 'টি বহুবার এসেছে</span>' : '') + '<span class="chip">~' + bn(mins) + ' মিনিটের পড়া</span></div>'
       + (R.detail(f.detail) || '<p class="muted">এই সাবটপিকে এখনো বিস্তারিত লেখা হয়নি।</p>')
       + testCard(s.id)
       + '<nav class="pn">' + (nb.prev ? '<a href="#' + U.toHash(nb.prev.id) + '"><small>আগের</small><b>← ' + esc(nb.prev.name) + '</b></a>' : '<span></span>')
       + (nb.next ? '<a class="nx" href="#' + U.toHash(nb.next.id) + '"><small>পরের</small><b>' + esc(nb.next.name) + ' →</b></a>' : '') + '</nav></article>';
-    $('main').innerHTML = head + '<div class="panes">' + notes + '<section class="qs" id="qs" aria-label="প্রশ্ন"></section></div>'
+    $('main').innerHTML = head + '<div class="panes" style="' + pal(g && g.id) + '"><aside class="toc" aria-label="সূচি"></aside>' + notes + '<section class="qs" id="qs" aria-label="প্রশ্ন"></section></div>'
       + (qs.length ? '<button type="button" class="qfab" data-qsheet="open"><span>প্রশ্ন অনুশীলন</span><b>' + bn(qs.length) + '</b></button>' : '');
-    renderQs(f); qsheet(S.qopen);
+    renderQs(f); qsheet(S.qopen); toc();
   }
   function renderQs(f) {
     var sc = scoreOf(f), prac = S.mode === 'prac', items = list(f);
@@ -249,10 +327,16 @@
     $('qs').innerHTML = h;
   }
 
+  function toc() {
+    var el = document.querySelector('.toc'), hs = document.querySelectorAll('.notes h3.sec'); if (!el) return;
+    if (hs.length < 3) { el.hidden = true; return; }
+    el.innerHTML = '<b>এই পাতায়</b>' + [].map.call(hs, function (h, i) { return '<button type="button" data-toc="' + i + '">' + esc(h.textContent) + '</button>'; }).join('');
+  }
   /* মোবাইলে প্রশ্নগুলো নোটের নিচে নয়, উপরে আলাদা পর্দায় খোলে */
   function qsheet(on) {
     S.qopen = !!on; document.documentElement.classList.toggle('qopen', S.qopen);
     var q = $('qs'); if (q && on) q.scrollTop = 0;
+    var tb = document.querySelector('.stabs'); if (tb && window.innerWidth > 1000 && window.scrollY > tb.offsetTop) window.scrollTo(0, tb.offsetTop);
   }
 
   function topMain() {
@@ -280,9 +364,9 @@
     var h = '<header class="top"><div class="tl"><p class="crumb"><a href="#' + U.toHash(s.id) + '">← পড়ার পাতায় ফিরুন</a></p><h1>ফলাফল · ' + esc(s.name) + '</h1></div></header>'
       + '<div class="res"><section class="rhero"><svg width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="নম্বর ' + bn(marks) + '">'
       + '<circle cx="90" cy="90" r="74" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="16"/>'
-      + '<circle cx="90" cy="90" r="74" fill="none" stroke="#5EEAD4" stroke-width="16" stroke-linecap="round" stroke-dasharray="' + okL.toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 90 90)"/>'
+      + '<circle cx="90" cy="90" r="74" fill="none" stroke="#FFD84A" stroke-width="16" stroke-linecap="round" stroke-dasharray="' + okL.toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 90 90)"/>'
       + '<circle cx="90" cy="90" r="74" fill="none" stroke="#FCA5A5" stroke-width="16" stroke-dasharray="' + wL.toFixed(1) + ' ' + C.toFixed(1) + '" stroke-dashoffset="-' + okL.toFixed(1) + '" transform="rotate(-90 90 90)"/>'
-      + '<text x="90" y="94" text-anchor="middle" font-weight="800" font-size="42" fill="#fff">' + bn(marks) + '</text><text x="90" y="122" text-anchor="middle" font-size="15" fill="#CCFBF1">' + bn(sc.tot) + ' নম্বরের মধ্যে</text></svg>'
+      + '<text x="90" y="94" text-anchor="middle" font-weight="800" font-size="42" fill="#fff">' + bn(marks) + '</text><text x="90" y="122" text-anchor="middle" font-size="15" fill="#D5F2E8">' + bn(sc.tot) + ' নম্বরের মধ্যে</text></svg>'
       + '<div><p class="rk">' + esc(s.name) + (S.subset ? ' · শুধু ভুলগুলো' : '') + '</p><h2>' + msg + '</h2><div class="pills">'
       + '<span>✓ ' + bn(sc.ok) + ' সঠিক</span><span>✕ ' + bn(sc.wrong) + ' ভুল (−' + bn(sc.wrong * 0.5) + ')</span><span>○ ' + bn(sc.skip) + ' ফাঁকা</span><span>সময় ' + bn(Math.floor(secs / 60)) + ':' + bn(String(secs % 60).padStart(2, '0')) + '</span></div></div></section>'
       + '<div class="kpis"><div class="kpi"><small>নির্ভুলতা</small><b>' + bn(acc) + '%</b><span>যতগুলোর উত্তর দিয়েছেন</span></div>'
@@ -325,11 +409,12 @@
     var known = U.store.get('bcsn-known', []);
     var gate = $('pgate'); if (!gate) { gate = document.createElement('div'); gate.id = 'pgate'; gate.className = 'pgate'; gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-modal', 'true'); gate.setAttribute('aria-label', 'নাম দিয়ে ঢুকুন'); document.body.appendChild(gate); }
     document.documentElement.classList.add('gated');
-    gate.innerHTML = '<div class="plogin"><span class="pl-logo" aria-hidden="true">' + (document.querySelector('.logo') || {}).innerHTML + '</span>'
-      + '<h1>স্বাগতম! আপনার নাম লিখুন</h1><p class="muted">শুধু নাম দিলেই হবে — কোন সাবটপিক পড়েছেন, কোথায় থেমেছেন আর প্র্যাকটিসের ফলাফল এই নামে জমা থাকবে।' + (window.claude ? ' অন্য ডিভাইসে একই নাম লিখলে অগ্রগতি ফিরে পাবেন।' : ' অগ্রগতি এই ব্রাউজারে জমা থাকে।') + '</p>'
+    gate.innerHTML = '<div class="omrf" data-omr aria-hidden="true"></div><div class="plogin"><span class="pl-logo" aria-hidden="true">' + (document.querySelector('.logo') || {}).innerHTML + '</span>'
+      + '<h1>নাম লিখুন, পড়া শুরু করুন</h1><p class="muted">কোন সাবটপিক পড়েছেন, কোথায় থেমেছেন আর প্র্যাকটিসের ফলাফল এই নামে জমা থাকবে।' + (window.claude ? ' অন্য ডিভাইসে একই নাম লিখলে অগ্রগতি ফিরে পাবেন।' : ' অগ্রগতি এই ব্রাউজারে জমা থাকে।') + '</p>'
       + '<form id="pform" class="pform" autocomplete="off"><label class="sr" for="pname">আপনার নাম</label><input id="pname" maxlength="40" placeholder="যেমন: রাফি আহমেদ" required' + (ME ? ' value="' + esc(ME.name) + '"' : '') + '><button class="btn pri" type="submit">শুরু করুন →</button></form>'
       + (known.length ? '<div class="pknown"><small>এই ব্রাউজারে আগে যাঁরা ঢুকেছেন</small><div>' + known.map(function (n) { return '<button type="button" class="btn" data-known="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div></div>' : '')
       + '<p class="fine">নাম মনে রাখুন — বানান হুবহু একই হতে হবে (ছোট-বড় হাতের অক্ষর আলাদা ধরা হয় না)।</p></div>';
+    if (window.OMRF) window.OMRF.mount(gate.querySelector('[data-omr]'), true);
     var inp = $('pname'); if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 30);
   }
   function closeGate() { var g = $('pgate'); if (g) g.remove(); document.documentElement.classList.remove('gated'); }
@@ -476,7 +561,13 @@
 
   /* ---------- মডেল টেস্ট (OMR) ---------- */
   var ENG_GR = ['t_eparts', 't_earticle', 't_etense', 't_esva', 't_evoice', 't_enarr', 't_eprep', 't_eclause', 't_etrans', 't_ecorr', 't_evocab', 't_eidiom'];
-  var MATH = ['t_marith', 't_malg', 't_mgeo', 't_mapt'];
+  var MATH = ['t_marith', 't_malg', 't_mgeo', 't_mapt'], NSI_T = ['t_nsi_ad', 't_nsi_fo', 't_nsi_st'];
+  /* NSI (AD ও ফিল্ড অফিসার) বাছাই পরীক্ষার ধাঁচ: বাংলা ৩০ · ইংরেজি ২৫ · গণিত ২৫ · সাধারণ জ্ঞান ২০ — ১০০ প্রশ্ন, ৬০ মিনিট */
+  var NSI100 = [
+    ['বাংলা', ['t_bbyakaran', 't_bbanan', 't_bshobdo', 't_bsah1', 't_bsah2'], 30], ['ইংরেজি', ENG_GR.concat(['t_elit']), 25],
+    ['গণিত', ['t_marith', 't_malg', 't_mgeo', 't_mmental'], 25],
+    ['সাধারণ জ্ঞান', ['t_nsi_ad', 't_mukti', 't_sangbidhan', 't_bdgeo', 't_bdeco', 't_countries', 't_un', 't_intl_org', 't_curnat', 't_curint', 't_ict'], 20]
+  ];
   /* প্রতিটি অংশ: [নাম, টপিকগুলো, প্রশ্নসংখ্যা (পূর্ণাঙ্গ পরীক্ষায়)] */
   var BCS200 = [
     ['বাংলা ভাষা', ['t_bbyakaran', 't_bbanan', 't_bshobdo'], 15], ['বাংলা সাহিত্য', ['t_bsah1', 't_bsah2'], 20],
@@ -491,20 +582,23 @@
   var PRESETS = [
     { id: 'bcs200', name: 'পূর্ণাঙ্গ বিসিএস প্রিলি', sub: '২০০ প্রশ্ন · ১২০ মিনিট · বিসিএস সিলেবাসের নম্বর-বণ্টন', parts: BCS200, scale: 1, full: true },
     { id: 'bcs100', name: 'হাফ মডেল টেস্ট', sub: '১০০ প্রশ্ন · ৬০ মিনিট · একই বণ্টনের অর্ধেক', parts: BCS200, scale: 0.5, full: true },
+    { id: 'nsi100', name: 'NSI সহকারী পরিচালক (AD) মডেল টেস্ট', sub: '১০০ প্রশ্ন · ৬০ মিনিট · বাংলা ৩০, ইংরেজি ২৫, গণিত ২৫, সাধারণ জ্ঞান ২০', parts: NSI100, scale: 1, full: true },
+    { id: 'nsimix', name: 'NSI বিগত প্রশ্ন (মিশ্র)', tids: NSI_T, past: 'NSI বিগত প্রশ্ন' },
     { id: 'bsah', name: 'বাংলা সাহিত্য', tids: ['t_bsah1', 't_bsah2'] },
     { id: 'bbyak', name: 'বাংলা ব্যাকরণ', tids: ['t_bbyakaran', 't_bbanan', 't_bshobdo'] },
     { id: 'elit', name: 'English Literature', tids: ['t_elit'] },
-    { id: 'egram', name: 'English Grammar & Vocabulary', tids: ENG_GR },
+    { id: 'egram', name: 'English Grammar & Vocabulary', tids: ENG_GR.concat(['t_eshort', 't_evdrill']) },
     { id: 'pastmix', name: 'বিগত বিসিএসের আসল প্রশ্ন (মিশ্র)', tids: ['t_past_bcs'], past: true },
     { id: 'bd', name: 'বাংলাদেশ বিষয়াবলি', g: 'g_bd' }, { id: 'intl', name: 'আন্তর্জাতিক বিষয়াবলি', g: 'g_intl' },
     { id: 'geo', name: 'ভূগোল, পরিবেশ ও দুর্যোগ', g: 'g_geo' }, { id: 'sci', name: 'সাধারণ বিজ্ঞান', tids: ['t_gensci', 't_energy'] },
-    { id: 'ict', name: 'কম্পিউটার ও ICT', tids: ['t_ict'] }, { id: 'math', name: 'গাণিতিক যুক্তি', tids: MATH },
+    { id: 'ict', name: 'কম্পিউটার ও ICT', tids: ['t_ict'] }, { id: 'math', name: 'গাণিতিক যুক্তি', tids: MATH.concat(['t_mshort', 't_mdrill']) },
     { id: 'mental', name: 'মানসিক দক্ষতা', tids: ['t_mmental'] }, { id: 'eth', name: 'নৈতিকতা ও সুশাসন', g: 'g_ethics' },
     { id: 'law', name: 'আইন', g: 'g_law' }, { id: 'bank', name: 'ব্যাংকিং ও অর্থনীতি', g: 'g_bank' },
     { id: 'cur', name: 'সাম্প্রতিক ঘটনাবলি', g: 'g_current' }, { id: 'sport', name: 'খেলাধুলা ও পুরস্কার', g: 'g_sports' }
   ];
   /* প্রতিটি বিগত প্রশ্নপত্র = একটি পূর্ণ পরীক্ষা, প্রশ্নপত্রের ক্রমে */
   subsOf('t_past_bcs').forEach(function (s) { PRESETS.push({ id: 'pp_' + s.id, name: s.name, sids: [s.id], tids: ['t_past_bcs'], paper: true, n: s.nq || 0 }); });
+  NSI_T.forEach(function (t) { subsOf(t).forEach(function (s) { if (s.paper) PRESETS.push({ id: 'pp_' + s.id, name: s.name, sids: [s.id], tids: [t], paper: true, nsi: true, n: s.nq || 0 }); }); });
   function presetTids(p) {
     if (p.parts) { var a = []; p.parts.forEach(function (x) { a = a.concat(x[1]); }); return a; }
     if (p.g) return topicsOf(p.g).map(function (t) { return t.id; });
@@ -569,11 +663,11 @@
         });
       } else {
         qs = smartPick(mcqsOf(tids), XS.n);
-        qs.forEach(function (q) { q.part = p.past ? 'বিগত বিসিএসের প্রশ্ন' : topicOf[byId[q.sid].topicId].name; });
+        qs.forEach(function (q) { q.part = p.past ? (typeof p.past === 'string' ? p.past : 'বিগত বিসিএসের প্রশ্ন') : topicOf[byId[q.sid].topicId].name; });
       }
       if (!qs.length) { $('main').innerHTML = '<div class="state"><h3>প্রশ্ন পাওয়া যায়নি</h3><p>ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p><a class="btn" href="#exam">ফিরে যান</a></div>'; return; }
       if (!p.sids) { var sm = xmem('seen'), now = Date.now(); qs.forEach(function (q) { sm[qkey(q.o)] = now; }); xmemSet('seen', sm, 6000); }
-      EX = { title: p.name, full: !!(p.full || p.paper), qs: qs.map(function (q) { return { q: q.o.q, opts: q.o.opts, a: q.o.a, ex: q.o.ex || '', note: q.o.note || '', tag: q.o.tag || '', src: q.o.src || '', sid: q.sid, part: q.part }; }),
+      EX = { title: p.name, full: !!(p.full || p.paper), qs: qs.map(function (q) { return { q: q.o.q, opts: q.o.opts, a: q.o.a, ex: q.o.ex || '', note: q.o.note || '', tag: q.o.tag || '', src: q.o.src || '', also: q.o.also || '', sid: q.sid, part: q.part }; }),
         secs: secs, ans: {}, start: Date.now(), dur: Math.round(qs.length * 36), neg: XS.neg, strict: XS.strict };
       exSave(); XS.omr = false; renderExam(); window.scrollTo(0, 0); topMain();
     });
@@ -596,7 +690,7 @@
     pool = pool.map(function (o, i) { return { o: o, i: i, t: sm[qkey(o)] || 0 }; }).sort(function (a, b) { return a.t - b.t || a.i - b.i; }).slice(0, k);   /* না-দেখা প্রশ্ন আগে */
     pool = shuffle(pool); pool.forEach(function (x) { sm[qkey(x.o)] = now; }); xmemSet('seen', sm, 6000);
     EX = { title: byId[sid].name, sub: sid, k: k, full: false, secs: [], ans: {}, neg: XS.neg, strict: XS.strict, dur: pool.length * subSec(sid), start: Date.now(),
-      qs: pool.map(function (x) { var o = x.o; return { q: o.q, opts: o.opts, a: o.a, ex: o.ex || '', note: o.note || '', tag: o.tag || '', src: o.src || '', sid: sid, part: byId[sid].name }; }) };
+      qs: pool.map(function (x) { var o = x.o; return { q: o.q, opts: o.opts, a: o.a, ex: o.ex || '', note: o.note || '', tag: o.tag || '', src: o.src || '', also: o.also || '', sid: sid, part: byId[sid].name }; }) };
     exSave(); XS.omr = false; XS.note = false; qsheet(false);
     if (location.hash === '#exam') { route(); } else location.hash = 'exam';
   }
@@ -798,7 +892,7 @@
       return '<button type="button" class="xcard' + (p.full ? ' full' : '') + (p.paper ? ' ppr' : '') + (on ? ' on' : '') + '" data-xpick="' + p.id + '" aria-pressed="' + on + '"><b>' + esc(p.name) + '</b><small>' + sub + '</small></button>';
     };
     var cards = PRESETS.filter(function (p) { return !p.paper; }).map(card).join('');
-    var papers = PRESETS.filter(function (p) { return p.paper; }).map(card).join('');
+    var papers = PRESETS.filter(function (p) { return p.paper && !p.nsi; }).map(card).join(''), npapers = PRESETS.filter(function (p) { return p.nsi; }).map(card).join('');
     var p = PRESETS.filter(function (x) { return x.id === XS.pick; })[0] || PRESETS[0];
     var hist = (P.exams || []).slice(0, 8).map(function (e) {
       var pc = Math.round(Math.max(0, e.marks) / e.n * 100), c = pc >= 60 ? 'g' : pc >= 45 ? 'a' : 'r', d = new Date(e.at);
@@ -810,7 +904,8 @@
       + '<p class="xhow">প্রশ্ন বাছাই: আসল বিগত বিসিএস প্রশ্ন বেশি · আগের টেস্টে আসেনি এমন প্রশ্ন আগে · আগে ভুল করা প্রশ্ন আবার আসবে · দুর্বল সাবটপিক থেকে একটু বেশি · এক সাবটপিক থেকে বেশি নয়, যাতে পুরো সিলেবাস ছড়িয়ে আসে।</p>'
       + '<div class="xcards">' + cards + '</div>'
       + (papers ? '<h2 class="h2">বিগত বিসিএস প্রশ্নপত্র — আসল প্রশ্নে পূর্ণ পরীক্ষা</h2><div class="xcards">' + papers + '</div>' : '')
-      + '<section class="card xset"><div class="xrow">' + (p.full || p.paper ? '<span class="muted">' + (p.paper ? 'পুরো প্রশ্নপত্র, প্রশ্নপত্রের ক্রমে · সময় প্রতি প্রশ্নে ৩৬ সেকেন্ড' : 'প্রশ্নসংখ্যা ও সময় বিসিএসের নিয়মে নির্দিষ্ট।') + '</span>' : '<span class="xl">প্রশ্নসংখ্যা</span><div class="seg" role="group" aria-label="প্রশ্নসংখ্যা">' + [25, 50, 100].map(function (n) { return '<button type="button" data-xn="' + n + '" aria-pressed="' + (XS.n === n) + '">' + bn(n) + '</button>'; }).join('') + '</div><span class="muted">সময় ' + bn(Math.round(XS.n * 0.6)) + ' মিনিট</span>') + '</div>'
+      + (npapers ? '<h2 class="h2">NSI বিগত প্রশ্নপত্র — পদ অনুযায়ী</h2><div class="xcards">' + npapers + '</div>' : '')
+      + '<section class="card xset"><div class="xrow">' + (p.full || p.paper ? '<span class="muted">' + (p.paper ? 'পুরো প্রশ্নপত্র, প্রশ্নপত্রের ক্রমে · সময় প্রতি প্রশ্নে ৩৬ সেকেন্ড' : 'প্রশ্নসংখ্যা ও সময় পরীক্ষার নিয়মে নির্দিষ্ট।') + '</span>' : '<span class="xl">প্রশ্নসংখ্যা</span><div class="seg" role="group" aria-label="প্রশ্নসংখ্যা">' + [25, 50, 100].map(function (n) { return '<button type="button" data-xn="' + n + '" aria-pressed="' + (XS.n === n) + '">' + bn(n) + '</button>'; }).join('') + '</div><span class="muted">সময় ' + bn(Math.round(XS.n * 0.6)) + ' মিনিট</span>') + '</div>'
       + '<label class="xchk"><input type="checkbox" data-xopt="neg"' + (XS.neg ? ' checked' : '') + '> ভুল উত্তরে ০.৫ নম্বর কাটা যাবে</label>'
       + '<label class="xchk"><input type="checkbox" data-xopt="strict"' + (XS.strict ? ' checked' : '') + '> আসল OMR-এর মতো — একবার ভরাট করলে উত্তর বদলানো যাবে না</label>'
       + '<button type="button" class="btn pri xgo" data-xact="start">' + (EX ? 'নতুন পরীক্ষা শুরু করুন (চলমানটি বাতিল হবে)' : 'পরীক্ষা শুরু করুন →') + '</button></section>'
@@ -863,6 +958,7 @@
     else if (h === 'result' && S.sel && byId[S.sel]) { S.view = 'result'; }
     else if (h === 'results') { S.view = 'results'; }
     else if (h === 'map') { S.view = 'map'; }
+    else if (/^g-/.test(h) && groupOf[h.replace(/-/g, '_')]) { S.view = 'subject'; S.gid = h.replace(/-/g, '_'); S.open[S.gid] = true; }
     else if (hashMap[h]) {
       var sid = hashMap[h];
       if (S.sel !== sid) { S.qopen = false; S.mode = U.store.get('bcsn-mode', 'prac') === 'read' ? 'read' : 'prac'; S.ans = {}; S.peek = {}; S.subset = null; S.start = Date.now(); }
@@ -870,10 +966,11 @@
       var t = topicOf[byId[sid].topicId]; if (t) S.open[t.groupId] = true;
     } else { S.view = 'home'; }
     renderTree(); renderMe();
-    if (S.view === 'map') { if (window.WMAP) window.WMAP.render($('main')); } else if (S.view === 'home') renderHome(); else if (S.view === 'exam') { if (EX) renderExam(); else renderExamSetup(); } else if (S.view === 'examres') renderExamResult(); else if (S.view === 'profile') renderProfile(); else if (S.view === 'results') renderResults(); else if (S.view === 'result') renderResult(); else renderStudy();
+    if (S.view === 'map') { if (window.WMAP) window.WMAP.render($('main')); } else if (S.view === 'home') renderHome(); else if (S.view === 'subject') renderSubject(); else if (S.view === 'exam') { if (EX) renderExam(); else renderExamSetup(); } else if (S.view === 'examres') renderExamResult(); else if (S.view === 'profile') renderProfile(); else if (S.view === 'results') renderResults(); else if (S.view === 'result') renderResult(); else renderStudy();
+    if ($('railTopics')) $('railTopics').classList.toggle('on', S.view === 'study' || S.view === 'subject');
     [].forEach.call(document.querySelectorAll('#mnav a'), function (a) { var on = a.getAttribute('data-v') === S.view; if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    window.scrollTo(0, 0); if (S.view === 'study' || S.view === 'exam' || S.view === 'examres') topMain();
-    var cur = window.innerWidth > 1000 && document.querySelector('.sub.cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
+    window.scrollTo(0, 0); if (S.view === 'study' || S.view === 'subject' || S.view === 'exam' || S.view === 'examres') topMain();
+    
   }
 
   /* ---------- মোবাইল: অ্যাপের মতো উপরের বার, নিচের ট্যাব ও বিষয়ের মেনু ---------- */
@@ -887,7 +984,8 @@
     var t = TITLES[S.view] || '';
     if (S.view === 'study' && byId[S.sel]) { var tp = topicOf[byId[S.sel].topicId]; t = tp ? tp.name : ''; }
     if ($('mbTitle')) $('mbTitle').textContent = t || 'BCS প্রশ্নব্যাংক';
-    var tab = S.view === 'study' ? 'topics' : S.view === 'examres' ? 'exam' : S.view === 'result' ? 'topics' : S.view === 'admin' ? 'profile' : S.view;
+    if (S.view === 'subject' && groupOf[S.gid]) { t = groupOf[S.gid].name; if ($('mbTitle')) $('mbTitle').textContent = t; }
+    var tab = S.view === 'study' || S.view === 'subject' ? 'topics' : S.view === 'examres' ? 'exam' : S.view === 'result' ? 'topics' : S.view === 'admin' ? 'profile' : S.view;
     [].forEach.call(document.querySelectorAll('#tabbar [data-tab]'), function (a) { var on = a.getAttribute('data-tab') === tab; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     var pm = document.querySelector('#tabbar [data-tab="profile"]'); if (pm) pm.setAttribute('href', ME && ME.admin ? '#admin' : '#profile');
     var mm = $('mbMe'); if (mm) mm.setAttribute('href', ME && ME.admin ? '#admin' : '#profile');
@@ -913,6 +1011,10 @@
   setInterval(liveTab, 1000);
   (function () { var l = document.querySelector('.side .logo'), m = document.querySelector('.mb-logo'); if (l && m) m.innerHTML = l.innerHTML; })();
   if ($('mbMenu')) $('mbMenu').addEventListener('click', function () { navOpen(!document.documentElement.classList.contains('navopen')); });
+  if ($('railTopics')) $('railTopics').addEventListener('click', function () { navOpen(!document.documentElement.classList.contains('navopen')); });
+  function find() { navOpen(true); setTimeout(function () { $('q').focus(); }, 60); }
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-find]')) find(); var t = e.target.closest('[data-toc]'); if (t) { var x = document.querySelectorAll('.notes h3.sec')[+t.getAttribute('data-toc')]; if (x) window.scrollTo({ top: x.getBoundingClientRect().top + window.scrollY - 84, behavior: 'smooth' }); } });
+  document.addEventListener('keydown', function (e) { if (e.key === '/' && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) { e.preventDefault(); find(); } });
   if ($('tabTopics')) $('tabTopics').addEventListener('click', function () { navOpen(true); });
   if ($('scrim')) $('scrim').addEventListener('click', function () { navOpen(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') navOpen(false); });

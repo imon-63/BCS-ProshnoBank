@@ -77,7 +77,7 @@
         if (m[1] === 'vc') { if (bt !== 'vg') { flush(); buf = []; bt = 'vg'; } buf.push(h); } else out.push(h);
         continue;
       }
-      if ((m = l.match(/^##\s*(.*)$/))) { flush(); out.push('<h3 class="sec">' + inl(m[1]) + '</h3>'); continue; }
+      if ((m = l.match(/^#{2,}\s*(.*)$/))) { flush(); out.push('<h3 class="sec">' + inl(m[1]) + '</h3>'); continue; }
       if ((m = l.match(/^>\s*(.*)$/))) { flush(); out.push('<p class="lede">' + inl(m[1]) + '</p>'); continue; }
       if ((m = l.match(/^!!\s*(?:\[([^\]]*)\])?\s*(.*)$/))) { flush();
         out.push('<div class="key warn"><span class="ki" aria-hidden="true">!</span><p><b class="kl">' + esc(m[1] || 'সতর্কতা') + ' —</b> ' + inl(m[2]) + '</p></div>'); continue; }
@@ -145,31 +145,25 @@
     var reveal = !prac || answered || (!mcq && open);
     var right = mcq && answered && o.opts[pick] === o.a, ai = mcq ? o.opts.indexOf(o.a) : -1;
     var state = prac && answered ? (right ? ' is-ok' : ' is-no') : '';
-    var h = '<article class="q' + state + '" data-i="' + n + '">'
-      + '<div class="qtop"><span class="qn"><small>প্রশ্ন</small>' + U.bn((n + 1 < 10 ? '0' : '') + (n + 1)) + '</span>'
-      + '<div class="qtags">' + R.tag(o.tag) + (o.src ? '<span class="src">বিগত: ' + esc(o.src) + '</span>' : '') + '</div></div>'
-      + '<p class="qt">' + inl(o.q) + '</p>';
-    if (prac && answered) {
-      h += right
-        ? '<div class="verdict ok"><span aria-hidden="true">✓</span><b>সঠিক উত্তর!</b></div>'
-        : '<div class="verdict no"><span aria-hidden="true">✕</span><b>হয়নি</b> — সঠিক উত্তর <b>' + (LET[ai] || '') + '</b></div>';
-    }
+    /* ছাপা প্রশ্নব্যাংকের বিন্যাস: প্রশ্ন → অপশন → সবুজ ঘরে উত্তরের অক্ষর ও পাশে ব্যাখ্যা → আরও কোথায় এসেছে */
+    var big = mcq ? Math.max.apply(null, o.opts.map(function (t) { return String(t).length; })) : 0;
+    var h = '<article class="q' + state + '" data-i="' + n + '"><div class="qt"><b class="qno">' + U.bn(n + 1) + '.</b><p>' + inl(o.q) + '</p>' + R.tag(o.tag) + '</div>';
     if (mcq) {
-      h += '<div class="opts">' + o.opts.map(function (op, k) {
+      h += '<div class="opts ' + (big <= 11 && o.opts.length === 4 ? 'o4' : big <= 34 ? 'o2' : 'o1') + '">' + o.opts.map(function (op, k) {
         var cls = 'op', mark = LET[k] || '', lab = '';
-        if (reveal && op === o.a) { cls += ' right'; mark = '✓'; lab = '<span class="ot">সঠিক</span>'; }
-        else if (answered && k === pick) { cls += ' bad'; mark = '✕'; lab = '<span class="ot">আপনার উত্তর</span>'; }
-        else if (reveal) cls += ' rest';
+        if (prac && answered && op === o.a) cls += ' right';
+        else if (answered && k === pick) cls += ' bad';
         var dis = prac && !answered ? '' : ' aria-disabled="true"';
         return '<button type="button" class="' + cls + '" data-op="' + k + '"' + dis + '><span class="ol">' + mark + '</span><span class="ox">' + inl(op) + '</span>' + lab + '</button>';
       }).join('') + '</div>';
-    } else if (reveal) {
-      h += '<div class="ans"><span class="al">উত্তর</span><span>' + inl(o.a || '—') + '</span></div>';
-    } else {
-      h += '<button type="button" class="peek" data-peek="1">উত্তর দেখুন</button>';
+    } else if (!reveal) h += '<button type="button" class="peek" data-peek="1">উত্তর দেখুন</button>';
+    if (reveal) {
+      h += '<div class="bx"><span class="bx-l" role="img" aria-label="সঠিক উত্তর">' + (mcq ? (LET[ai] || '✓') : '✓') + '</span><div class="bx-t">'
+        + (prac && answered ? '<p class="bx-v">' + (right ? 'সঠিক হয়েছে।' : 'হয়নি। আপনার উত্তর ছিল ' + (LET[pick] || '') + '।') + '</p>' : '')
+        + '<p class="bx-a">' + inl(o.a || '—') + '</p>' + (o.ex ? '<div class="bx-e">' + R.ex(o.ex) + '</div>' : '') + (o.note ? '<p class="pin">' + PIN + '<span>' + inl(o.note) + '</span></p>' : '') + '</div></div>';
     }
-    if (reveal && o.note) h += '<p class="pin">' + PIN + '<span>' + inl(o.note) + '</span></p>';
-    if (reveal && o.ex) h += '<details class="ex"' + (prac && answered ? ' open' : '') + '><summary><span class="exi">' + BULB + '</span>কেন এই উত্তর?<span class="chev" aria-hidden="true"></span></summary><div class="exb">' + R.ex(o.ex) + '</div></details>';
+    var src = String(o.also || o.src || '').split(';').map(function (s) { return s.trim(); }).filter(Boolean);
+    if (src.length) h += '<p class="also"><b>' + (src.length > 1 ? 'যেসব পরীক্ষায় এসেছে' : 'এসেছে') + '</b> ' + src.map(esc).join('<i>·</i>') + '</p>';
     return h + '</article>';
   };
 

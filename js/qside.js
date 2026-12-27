@@ -16,7 +16,7 @@
       document.body.appendChild(tab);
     }
     var n = count(), open = document.documentElement.classList.contains('qside');
-    tab.hidden = !has || open;
+    tab.hidden = !has || open || n === '০';
     tab.innerHTML = '<span class="qtab-i">‹</span><span class="qtab-t">প্রশ্ন<br>অনুশীলন</span>' + (n && n !== '০' ? '<b>' + n + '</b>' : '');
     tab.setAttribute('aria-label', 'প্রশ্নের প্যানেল খুলুন');
     if (qs && !qs.querySelector('.qside-x')) {

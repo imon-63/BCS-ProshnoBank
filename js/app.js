@@ -197,7 +197,9 @@
       + '<a class="qk k-ex" href="#exam"><b>মডেল টেস্ট</b><small>আসল OMR শিটে, ঘড়ি ধরে</small><span class="qk-o" aria-hidden="true"><u></u><u class="f"></u><u></u><u></u></span></a>'
       + '<a class="qk k-nsi" href="#g-nsi"><b>NSI AD</b><small>২২টি বিগত প্রশ্নপত্র ও কৌশল</small></a>'
       + '<a class="qk k-ms" href="' + fs('t_mshort') + '" data-gopen="g_math"><b>গণিত শর্টকাট</b><small>২০ অধ্যায়, ধাপে ধাপে</small></a>'
-      + '<a class="qk k-es" href="' + fs('t_eshort') + '" data-gopen="g_eng"><b>English শর্টকাট</b><small>Tense থেকে Literature</small></a></nav></section>';
+      + '<a class="qk k-es" href="' + fs('t_eshort') + '" data-gopen="g_eng"><b>English শর্টকাট</b><small>Tense থেকে Literature</small></a>'
+      + '<a class="qk k-psc" href="' + fs('t_psc11') + '" data-gopen="g_bangla"><b>পিএসসির ১১ জন</b><small>বিদ্যাসাগর থেকে ফররুখ, সব একসঙ্গে</small></a>'
+      + '<a class="qk k-chr" href="' + fs('t_chars') + '" data-gopen="g_bangla"><b>সাহিত্যের চরিত্র</b><small>উপন্যাস, নাটক, মহাকাব্য</small></a></nav></section>';
     if (weak.length) {
       h += '<section class="weakbox"><h2>আবার দেখা দরকার</h2><div class="wl">' + weak.map(function (id) {
         var s = byId[id], r = P.res[id];
@@ -570,7 +572,7 @@
   ];
   /* প্রতিটি অংশ: [নাম, টপিকগুলো, প্রশ্নসংখ্যা (পূর্ণাঙ্গ পরীক্ষায়)] */
   var BCS200 = [
-    ['বাংলা ভাষা', ['t_bbyakaran', 't_bbanan', 't_bshobdo'], 15], ['বাংলা সাহিত্য', ['t_bsah1', 't_bsah2'], 20],
+    ['বাংলা ভাষা', ['t_bbyakaran', 't_bbanan', 't_bshobdo'], 15], ['বাংলা সাহিত্য', ['t_bsah1', 't_bsah2', 't_psc11', 't_chars'], 20],
     ['English Language', ENG_GR, 20], ['English Literature', ['t_elit'], 15],
     ['বাংলাদেশ বিষয়াবলি', ['t_bd_anc', 't_bd_brit', 't_bd_pak', 't_mukti', 't_bd_post', 't_sangbidhan', 't_bd_admin', 't_bdgeo', 't_bdeco', 't_bdhist', 't_bd_misc', 't_curnat'], 30],
     ['আন্তর্জাতিক বিষয়াবলি', ['t_asean', 't_saarc', 't_un', 't_eu', 't_nato', 't_oic', 't_wto', 't_imfwb', 't_brics', 't_blocs', 't_unorg', 't_intl_org', 't_world_hist', 't_countries', 't_curint'], 20],
@@ -584,9 +586,11 @@
     { id: 'bcs100', name: 'হাফ মডেল টেস্ট', sub: '১০০ প্রশ্ন · ৬০ মিনিট · একই বণ্টনের অর্ধেক', parts: BCS200, scale: 0.5, full: true },
     { id: 'nsi100', name: 'NSI সহকারী পরিচালক (AD) মডেল টেস্ট', sub: '১০০ প্রশ্ন · ৬০ মিনিট · বাংলা ৩০, ইংরেজি ২৫, গণিত ২৫, সাধারণ জ্ঞান ২০', parts: NSI100, scale: 1, full: true },
     { id: 'nsimix', name: 'NSI বিগত প্রশ্ন (মিশ্র)', tids: NSI_T, past: 'NSI বিগত প্রশ্ন' },
-    { id: 'bsah', name: 'বাংলা সাহিত্য', tids: ['t_bsah1', 't_bsah2'] },
+    { id: 'bsah', name: 'বাংলা সাহিত্য', tids: ['t_bsah1', 't_bsah2', 't_psc11', 't_chars'] },
+    { id: 'psc11', name: 'পিএসসির ১১ জন কবি-সাহিত্যিক', tids: ['t_psc11'] },
+    { id: 'chars', name: 'সাহিত্যের চরিত্র (বাংলা ও English)', tids: ['t_chars', 't_echars'] },
     { id: 'bbyak', name: 'বাংলা ব্যাকরণ', tids: ['t_bbyakaran', 't_bbanan', 't_bshobdo'] },
-    { id: 'elit', name: 'English Literature', tids: ['t_elit'] },
+    { id: 'elit', name: 'English Literature', tids: ['t_elit', 't_echars'] },
     { id: 'egram', name: 'English Grammar & Vocabulary', tids: ENG_GR.concat(['t_eshort', 't_evdrill']) },
     { id: 'pastmix', name: 'বিগত বিসিএসের আসল প্রশ্ন (মিশ্র)', tids: ['t_past_bcs'], past: true },
     { id: 'bd', name: 'বাংলাদেশ বিষয়াবলি', g: 'g_bd' }, { id: 'intl', name: 'আন্তর্জাতিক বিষয়াবলি', g: 'g_intl' },

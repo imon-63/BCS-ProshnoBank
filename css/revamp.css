@@ -215,3 +215,5 @@ html.navopen .pcbar,html.qopen .pcbar{display:none}
   .opts,.bx,.peek{margin-left:0}.also{margin-left:0;font-size:13.5px}.opts.o4{grid-template-columns:repeat(2,minmax(0,1fr))}.opts{gap:2px 10px}.op{font-size:16.5px;min-height:48px}
   .bx{gap:12px}.bx-l{width:36px;height:36px}
 }
+.k-psc{background:#8A3B12;color:#fff}.k-psc small{color:#FFE3D2}.k-chr{background:#1D4F91;color:#fff}.k-chr small{color:#DCEBFF}
+@media (min-width:769px){.qk{min-height:108px;padding:16px 18px}.qk b{font-size:23px}}

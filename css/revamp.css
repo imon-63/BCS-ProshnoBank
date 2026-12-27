@@ -60,7 +60,7 @@
 .sj-go{align-self:flex-start;display:flex;align-items:center;gap:18px;background:var(--ci);color:var(--cb);border-radius:20px;padding:12px 14px 12px 22px;max-width:100%;transition:transform .18s}.sj-go:hover{color:var(--cb);transform:translateY(-3px)}
 .sj-go span{line-height:1.4}.sj-go small{display:block;font-size:13.5px;font-weight:600}.sj-go b{font-size:20px;font-weight:800}
 .sj-go i{flex:none;width:46px;height:46px;border-radius:50%;background:var(--cb);color:var(--ci);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:21px}
-.sj-b{width:min(1240px,100% - 64px);margin:36px auto 24px;columns:3 340px;column-gap:18px}
+.sj-b{width:min(1240px,100% - 64px);margin:36px auto 24px}.sj-t{columns:3 340px;column-gap:18px}
 .tcol{break-inside:avoid;background:var(--sf);border-radius:24px;padding:20px 12px 12px;margin-bottom:18px}
 .tcol header{padding:0 10px 10px}.tcol h2{font-size:21px;font-weight:800;line-height:1.35}.tcol header small{font-size:14px;color:var(--ink3)}
 .tcol ol{list-style:none;margin:0;padding:0}
@@ -168,7 +168,7 @@ html:not(.qopen) .st-n,html.qopen .st-q{color:var(--ca);border-bottom-color:var(
   .notes{margin:0;border-radius:0;padding:24px 18px 40px;background:var(--sf)}.lede{font-size:18.5px}.notes h3.sec{font-size:24px}.notes td{font-size:15px;padding:10px 12px}.notes th{padding:10px 12px}
   .q{padding:18px 16px;border-radius:22px}.qt{font-size:18px}
   .sj-c{padding-top:var(--barh);min-height:420px;align-items:flex-end;border-radius:0 0 34px 34px}.sj-c .omrf{bottom:45%}.sj-in{width:100%;padding:0 20px 26px;gap:12px}.sj-c h1{font-size:clamp(34px,10vw,50px)}.sj-s{font-size:16px}.sj-go{align-self:stretch}.sj-go span{flex:1}
-  .sj-b{width:calc(100% - 24px);margin:18px auto;columns:1}.tcol{padding:18px 8px 8px;margin-bottom:12px}
+  .sj-b{width:calc(100% - 24px);margin:18px auto}.sj-t{columns:1}.tcol{padding:18px 8px 8px;margin-bottom:12px}
   .sj-n a{padding:20px 18px}.sj-n b{font-size:18px}
   .res{padding:18px 14px 24px}.card{padding:20px 16px}.kpi{padding:16px 14px}.kpi b{font-size:28px}
   .xcards,.xcards:has(.ppr){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.xcard{padding:14px;min-height:90px;border-radius:20px}.xcard b{font-size:16.5px}.xcard small{font-size:13px}.xcard.full{grid-column:1/-1;min-height:140px;padding:20px}.xcard.full b{font-size:23px}
@@ -217,3 +217,17 @@ html.navopen .pcbar,html.qopen .pcbar{display:none}
 }
 .k-psc{background:#8A3B12;color:#fff}.k-psc small{color:#FFE3D2}.k-chr{background:#1D4F91;color:#fff}.k-chr small{color:#DCEBFF}
 @media (min-width:769px){.qk{min-height:108px;padding:16px 18px}.qk b{font-size:23px}}
+/* পরীক্ষায় বেশি আসা সাবটপিক */
+.srow em{display:block;width:fit-content;font-style:normal;font-size:12.5px;font-weight:700;line-height:1.5;margin-top:3px;padding:1px 9px;border-radius:99px}
+em.hot2{background:#FFD84A;color:#4A3300}em.hot1{background:color-mix(in srgb,var(--ca) 13%,var(--sf));color:var(--ca)}
+.srow.hot2{background:color-mix(in srgb,#FFD84A 20%,var(--sf));margin:3px 0}.srow.hot2>span{font-weight:700}.srow.hot2 em{font-weight:700}
+.topx{background:var(--sf);border-radius:24px;padding:22px 22px 18px;margin-bottom:18px}
+.topx h2{font-size:24px;font-weight:800;line-height:1.3}.topx p{color:var(--ink3);margin:2px 0 14px;font-size:15px}
+.topx ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 22px}
+.topx a{display:block;color:var(--ink);padding:8px 0}.topx a:hover b{color:var(--ca)}.topx b{display:block;line-height:1.45;font-size:16.5px}
+.tx-b{display:block;height:10px;border-radius:99px;background:color-mix(in srgb,var(--ca) 10%,var(--sf));margin:7px 0 4px;overflow:hidden}.tx-b i{display:block;height:100%;border-radius:99px;background:var(--ca)}
+.topx small{color:var(--ink3);font-size:13.5px}
+.sibs a.hx{position:relative}.sibs a.hx::after{content:"";position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#FFD84A;border:2px solid var(--cb)}
+.chip.hotc{background:#FFD84A;color:#4A3300;font-weight:700}
+.sub .hs{color:#B98200;margin-left:4px}
+@media (max-width:900px){.topx ol{grid-template-columns:minmax(0,1fr);gap:4px}.topx{padding:18px 16px 12px}}

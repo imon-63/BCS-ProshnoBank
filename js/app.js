@@ -108,7 +108,7 @@
   }
 
   /* ---------- অবস্থা ---------- */
-  var S = { view: 'home', sel: null, q: '', filter: 0, open: {}, mode: 'read', ans: {}, peek: {}, subset: null, start: 0, mapF: 0 };
+  var S = { topen: {}, view: 'home', sel: null, q: '', filter: 0, open: {}, mode: 'read', ans: {}, peek: {}, subset: null, start: 0, mapF: 0 };
   var FILT = [['সব', null], ['চলমান', 'part'], ['বাকি', 'none'], ['দুর্বল', 'weak']];
 
   /* ---------- সাইডবার ---------- */
@@ -153,13 +153,15 @@
         if (!vis.length) return;
         shown += vis.length;
         var node = tdn === ss.length ? 'full' : (tdn || tpart) ? 'some' : 'zero';
-        tHtml += '<div class="tp"><span class="node ' + node + '" aria-hidden="true">' + (node === 'full' ? '✓' : '') + '</span>'
-          + '<div class="tph"><span>' + esc(t.name) + '</span><span class="tc' + (node === 'full' ? ' ok' : '') + '">' + bn(tdn) + '/' + bn(ss.length) + '</span></div>'
-          + '<div class="subs">' + vis.map(function (s) {
+        var has = S.view !== 'home' && ss.some(function (s) { return s.id === S.sel; });
+        var to = q || want ? true : S.topen[t.id] === undefined ? has || tps.length === 1 : S.topen[t.id];
+        tHtml += '<div class="tp' + (to ? ' on' : '') + (has ? ' has' : '') + '"><span class="node ' + node + '" aria-hidden="true">' + (node === 'full' ? '✓' : '') + '</span>'
+          + '<button type="button" class="tph" data-t="' + esc(t.id) + '" aria-expanded="' + !!to + '"><span>' + esc(t.name) + '</span><span class="tc' + (node === 'full' ? ' ok' : '') + '">' + bn(tdn) + '/' + bn(ss.length) + '</span></button>'
+          + (!to ? '' : '<div class="subs">' + vis.map(function (s) {
             var st = status(s.id), cur = S.sel === s.id && S.view !== 'home';
             return '<a class="sub ' + st + (cur ? ' cur' : '') + '" href="#' + U.toHash(s.id) + '"' + (cur ? ' aria-current="page"' : '') + '>'
               + ICON[st] + '<span class="sn">' + esc(s.name) + (s.hot === 2 ? '<span class="hs" title="সবচেয়ে বেশি আসে">★</span>' : '') + '</span><span class="badge">' + (st === 'weak' ? 'দুর্বল' : bn(s.nq || 0)) + '</span></a>';
-          }).join('') + '</div></div>';
+          }).join('') + '</div>') + '</div>';
       });
       if (!tHtml) return;
       var open = q || want ? true : !!S.open[g.id];
@@ -974,12 +976,12 @@
     else if (h === 'result' && S.sel && byId[S.sel]) { S.view = 'result'; }
     else if (h === 'results') { S.view = 'results'; }
     else if (h === 'map') { S.view = 'map'; }
-    else if (/^g-/.test(h) && groupOf[h.replace(/-/g, '_')]) { S.view = 'subject'; S.gid = h.replace(/-/g, '_'); S.open[S.gid] = true; }
+    else if (/^g-/.test(h) && groupOf[h.replace(/-/g, '_')]) { S.view = 'subject'; S.gid = h.replace(/-/g, '_'); S.open = {}; S.topen = {}; S.open[S.gid] = true; }
     else if (hashMap[h]) {
       var sid = hashMap[h];
       if (S.sel !== sid) { S.qopen = false; S.mode = U.store.get('bcsn-mode', 'prac') === 'read' ? 'read' : 'prac'; S.ans = {}; S.peek = {}; S.subset = null; S.start = Date.now(); }
       S.sel = sid; S.view = 'study'; P.seen[sid] = 1; P.last = sid; save();
-      var t = topicOf[byId[sid].topicId]; if (t) S.open[t.groupId] = true;
+      var t = topicOf[byId[sid].topicId]; if (t) { S.open = {}; S.topen = {}; S.open[t.groupId] = true; }
     } else { S.view = 'home'; }
     renderTree(); renderMe();
     if (S.view === 'map') { if (window.WMAP) window.WMAP.render($('main')); } else if (S.view === 'home') renderHome(); else if (S.view === 'subject') renderSubject(); else if (S.view === 'exam') { if (EX) renderExam(); else renderExamSetup(); } else if (S.view === 'examres') renderExamResult(); else if (S.view === 'profile') renderProfile(); else if (S.view === 'results') renderResults(); else if (S.view === 'result') renderResult(); else renderStudy();
@@ -993,7 +995,13 @@
   function navOpen(on) {
     document.documentElement.classList.toggle('navopen', !!on);
     var sc = $('scrim'); if (sc) sc.hidden = !on;
-    if (on) { var cur = document.querySelector('.sub.cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'center' }); }
+    if (!on) return;
+    /* যে টপিক পড়া হচ্ছে তার শিরোনাম ওপরে, নিচে সব সাবটপিক */
+    if (!S.q && !FILT[S.filter][1]) { S.topen = {}; renderTree(); }
+    var sd = $('side'), cur = document.querySelector('.sub.cur'), hd = cur ? cur.closest('.tp') : document.querySelector('.grp.open');
+    if (!hd) return;
+    sd.scrollTop += hd.getBoundingClientRect().top - sd.getBoundingClientRect().top - 12;
+    if (cur) { var over = cur.getBoundingClientRect().bottom - sd.getBoundingClientRect().bottom + 90; if (over > 0) sd.scrollTop += over; }
   }
   var TITLES = { map: 'বিশ্ব মানচিত্র', home: 'BCS প্রশ্নব্যাংক', exam: 'মডেল টেস্ট', examres: 'ফলাফল', results: 'আমার ফলাফল', profile: 'প্রোফাইল', admin: 'অ্যাডমিন', result: 'ফলাফল' };
   function paintChrome() {
@@ -1040,7 +1048,16 @@
   $('q').addEventListener('input', function (e) { S.q = e.target.value; renderTree(); });
   $('filt').addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (!b) return; S.filter = +b.getAttribute('data-f'); renderFilt(); renderTree(); });
   $('tree').addEventListener('click', function (e) { if (e.target.closest('.sub')) setTimeout(function () { navOpen(false); }, 0); });
-  $('tree').addEventListener('click', function (e) { var b = e.target.closest('[data-g]'); if (!b) return; var id = b.getAttribute('data-g'); S.open[id] = !S.open[id]; renderTree(); });
+  $('tree').addEventListener('click', function (e) { var b = e.target.closest('[data-g]'); if (!b) return; var id = b.getAttribute('data-g'), was = !!S.open[id]; S.open = {}; S.open[id] = !was; renderTree(); treeTo('[data-g="' + id + '"]'); });
+  $('tree').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-t]'); if (!b) return; var id = b.getAttribute('data-t'), now = b.getAttribute('aria-expanded') === 'true';
+    S.topen = {}; S.topen[id] = !now; renderTree(); treeTo('[data-t="' + id + '"]');
+  });
+  /* চাপ দেওয়া সারিটা যেন চোখের সামনেই থাকে */
+  function treeTo(sel) {
+    var x = $('tree').querySelector(sel), sd = $('side'); if (!x) return; x.focus({ preventScroll: true });
+    var y = x.getBoundingClientRect().top - sd.getBoundingClientRect().top; if (y < 70 || y > sd.clientHeight * .55) sd.scrollTop += y - 76;
+  }
   document.addEventListener('submit', function (e) {
     if (e.target.id === 'apform') { e.preventDefault(); adminLogin($('apw').value); return; }
     if (e.target.id !== 'pform') return; e.preventDefault(); enter($('pname').value);

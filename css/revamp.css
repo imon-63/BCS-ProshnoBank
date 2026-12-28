@@ -231,3 +231,11 @@ em.hot2{background:#FFD84A;color:#4A3300}em.hot1{background:color-mix(in srgb,va
 .chip.hotc{background:#FFD84A;color:#4A3300;font-weight:700}
 .sub .hs{color:#B98200;margin-left:4px}
 @media (max-width:900px){.topx ol{grid-template-columns:minmax(0,1fr);gap:4px}.topx{padding:18px 16px 12px}}
+/* পাশের প্যানেল: আগে সব টপিক, চাপ দিলে সাবটপিক */
+button.tph{width:100%;align-items:center;border:0;background:none;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer;padding:8px 8px;margin:0 0 0 -8px;border-radius:12px;min-height:44px;font-size:15px}
+button.tph:hover{background:color-mix(in srgb,var(--k) 9%,transparent)}
+button.tph>span:first-child{flex:1}
+button.tph::after{content:"";flex:none;width:8px;height:8px;margin:0 4px;border:solid var(--ink3);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.tp.on button.tph::after{transform:rotate(225deg) translate(-2px,-2px)}
+.tp.has button.tph{color:var(--k)}
+.tree .tp{padding:0}.tree .tp.on{padding-bottom:12px}.tree .tp .node{top:11px}.tree .tp .subs{margin-top:4px}

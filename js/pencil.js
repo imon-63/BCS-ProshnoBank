@@ -27,7 +27,7 @@
         if (pid() !== id) return;
         var r = snap && (typeof snap.data === 'function' ? snap.data() : snap), a = all(), ch = false;
         if (r && r.marks) for (var k in r.marks) { var x = r.marks[k]; if (x && (!a[k] || (x.upd || 0) > (a[k].upd || 0))) { a[k] = x; ch = true; } }
-        if (ch) { putAll(a); apply(); }
+        if (remap(a)) ch = true; if (ch) { putAll(a); apply(); }
         push();
       }, function () {});
     } catch (e) {}
@@ -40,8 +40,15 @@
         var h = k.slice(6); if (!a[h]) a[h] = { m: JSON.parse(localStorage.getItem(k) || '[]'), upd: Date.now() };
         localStorage.removeItem(k); moved = true;
       }
-      if (moved) putAll(a);
+      if (remap(a) || moved) putAll(a);
     } catch (e) {}
+  }
+
+  /* একসঙ্গে করা সাবটপিকের দাগ নতুন নোটে (লেখা মিলিয়ে জায়গা নিজেই খুঁজে নেয়) */
+  function remap(a) {
+    var al = (window.BCS_INDEX && window.BCS_INDEX.alias) || {}, ch = false;
+    for (var o in al) { var k = o.replace(/_/g, '-'), n = al[o].replace(/_/g, '-'); if (!a[k]) continue; a[n] = { m: ((a[n] && a[n].m) || []).concat(a[k].m || []), upd: Date.now() }; delete a[k]; ch = true; }
+    return ch;
   }
 
   /* নোটের সব লেখা (টেক্সট নোড) ক্রমানুসারে, প্রতিটির শুরু-অবস্থানসহ */

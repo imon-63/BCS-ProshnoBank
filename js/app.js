@@ -17,6 +17,19 @@
   var ORDER = [];
   G.forEach(function (g) { topicsOf(g.id).forEach(function (t) { subsOf(t.id).forEach(function (s) { ORDER.push(s.id); }); }); });
   var hashMap = {}; SUBS.forEach(function (s) { hashMap[U.toHash(s.id)] = s.id; });
+  /* একসঙ্গে করা সাবটপিক: পুরোনো লিংক ও অগ্রগতি নতুন নোটে যায় */
+  var ALIAS = (window.BCS_INDEX && BCS_INDEX.alias) || {}, AGRP = {};
+  for (var ak in ALIAS) { hashMap[U.toHash(ak)] = ALIAS[ak]; (AGRP[ALIAS[ak]] = AGRP[ALIAS[ak]] || [ALIAS[ak]]).push(ak); }
+  function fixP(d) {
+    if (!d || d.mg1) return d; d.mg1 = 1; d.done = d.done || {}; d.seen = d.seen || {}; d.res = d.res || {};
+    for (var id in AGRP) {
+      var ids = AGRP[id], all = true, any = false, R = null;
+      ids.forEach(function (x) { if (!d.done[x]) all = false; if (d.done[x] || d.seen[x]) any = true; var r = d.res[x]; if (r) { R = R || { ok: 0, wrong: 0, tot: 0, at: 0 }; R.ok += r.ok || 0; R.wrong += r.wrong || 0; R.tot += r.tot || 0; R.at = Math.max(R.at, r.at || 0); } });
+      ids.forEach(function (x) { delete d.done[x]; delete d.seen[x]; delete d.res[x]; });
+      if (all) d.done[id] = 1; if (any) d.seen[id] = 1; if (R) d.res[id] = R;
+    }
+    if (ALIAS[d.last]) d.last = ALIAS[d.last]; return d;
+  }
 
   var FILES = {}; (IDX.files || []).forEach(function (f) { FILES[f] = 1; });
   var BODY = {}, LOADED = {}, LOADING = {};
@@ -50,7 +63,7 @@
   /* ---------- অগ্রগতি (এই ব্রাউজারে) ---------- */
   /* ---------- প্রোফাইল: নাম দিয়ে ঢোকা; অগ্রগতি নাম অনুযায়ী এই ব্রাউজারে + ডেটাবেসে ---------- */
   function hashId(str) { var h = 5381, h2 = 52711; for (var i = 0; i < str.length; i++) { var c = str.charCodeAt(i); h = (h * 33) ^ c; h2 = (h2 * 31) ^ c; } return 'p_' + (h >>> 0).toString(36) + (h2 >>> 0).toString(36); }
-  function blankP() { return { done: {}, seen: {}, res: {}, last: '', upd: 0, exams: [] }; }
+  function blankP() { return { done: {}, seen: {}, res: {}, last: '', upd: 0, exams: [], mg1: 0 }; }
   var ME = U.store.get('bcsn-profile', null), P = blankP(), pdb = null, saveT = null;
   function loadLocal() {
     P = blankP(); if (!ME || ME.admin) return;
@@ -59,10 +72,10 @@
       d = { done: U.store.get('bcsn-done', {}), seen: U.store.get('bcsn-seen', {}), res: U.store.get('bcsn-res', {}), last: U.store.get('bcsn-last', ''), upd: 1 };
       U.store.set('bcsn-migrated', 1);
     }
-    if (d) for (var k in P) if (d[k] != null) P[k] = d[k];
+    fixP(d); if (d) for (var k in P) if (d[k] != null) P[k] = d[k]; P.mg1 = 1;
   }
   function mergeP(r) {
-    if (!r) return false;
+    if (!r) return false; fixP(r);
     var ch = false, k;
     ['done', 'seen'].forEach(function (f) { for (k in (r[f] || {})) if (!P[f][k]) { P[f][k] = 1; ch = true; } });
     for (k in (r.res || {})) { var a = P.res[k], b = r.res[k]; if (!a || (b.at || 0) > (a.at || 0)) { P.res[k] = b; ch = true; } }
@@ -76,7 +89,7 @@
     if (!pdb) return;
     clearTimeout(saveT);
     saveT = setTimeout(function () {
-      try { pdb.doc('profiles/' + ME.id).set({ name: ME.name, done: P.done, seen: P.seen, res: P.res, last: P.last, upd: P.upd, exams: P.exams || [] }).catch(function () {}); } catch (e) {}
+      try { pdb.doc('profiles/' + ME.id).set({ name: ME.name, done: P.done, seen: P.seen, res: P.res, last: P.last, upd: P.upd, exams: P.exams || [], mg1: 1 }).catch(function () {}); } catch (e) {}
     }, 1500);
   }
   function loadRemote() {
@@ -254,7 +267,7 @@
   }
 
   /* ---------- আজকের ৫: প্রতিদিন নতুন পাঁচটি প্রশ্ন, টানা কত দিন তা জমা থাকে ---------- */
-  var DT = ['t_mukti', 't_eprep', 't_countries', 't_bbanan', 't_sangbidhan', 't_etense', 't_un', 't_bd_brit', 't_ecorr', 't_bdhist', 't_award', 't_esva', 't_geo_phys', 't_bd_pak', 't_eshort', 't_env', 't_earticle', 't_energy'], DQ = null;
+  var DT = ['t_mukti', 't_eprep', 't_countries', 't_bbanan', 't_sangbidhan', 't_etense', 't_orgs', 't_bd_brit', 't_ecorr', 't_bdhist', 't_award', 't_esva', 't_geo_phys', 't_bd_pak', 't_eshort', 't_env', 't_earticle', 't_energy'], DQ = null;
   function dayNo(d) { d = d || new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5); }
   function dStore(v) { var k = 'bcsn-daily-' + (ME ? ME.id : 'x'); if (v) U.store.set(k, v); return v || U.store.get(k, { day: 0, ans: [], streak: 0, lastDone: 0 }); }
   function renderDaily() {
@@ -343,8 +356,10 @@
     $('qs').innerHTML = h;
   }
 
+  /* বড় নোটে সূচি হয় ভাগ (h2.part) ধরে, ছোট নোটে শিরোনাম ধরে */
+  function tocHeads() { var p = document.querySelectorAll('.notes h2.part'); return p.length ? p : document.querySelectorAll('.notes h3.sec'); }
   function toc() {
-    var el = document.querySelector('.toc'), hs = document.querySelectorAll('.notes h3.sec'); if (!el) return;
+    var el = document.querySelector('.toc'), hs = tocHeads(); if (!el) return;
     if (hs.length < 3) { el.hidden = true; return; }
     el.innerHTML = '<b>এই পাতায়</b>' + [].map.call(hs, function (h, i) { return '<button type="button" data-toc="' + i + '">' + esc(h.textContent) + '</button>'; }).join('');
   }
@@ -582,14 +597,14 @@
   var NSI100 = [
     ['বাংলা', ['t_bbyakaran', 't_bbanan', 't_bshobdo', 't_bsah1', 't_bsah2'], 30], ['ইংরেজি', ENG_GR.concat(['t_elit']), 25],
     ['গণিত', ['t_marith', 't_malg', 't_mgeo', 't_mmental'], 25],
-    ['সাধারণ জ্ঞান', ['t_nsi_ad', 't_mukti', 't_sangbidhan', 't_bdgeo', 't_bdeco', 't_countries', 't_un', 't_intl_org', 't_curnat', 't_curint', 't_ict'], 20]
+    ['সাধারণ জ্ঞান', ['t_nsi_ad', 't_mukti', 't_sangbidhan', 't_bdgeo', 't_bdeco', 't_countries', 't_orgs', 't_intl_org', 't_curnat', 't_curint', 't_ict'], 20]
   ];
   /* প্রতিটি অংশ: [নাম, টপিকগুলো, প্রশ্নসংখ্যা (পূর্ণাঙ্গ পরীক্ষায়)] */
   var BCS200 = [
     ['বাংলা ভাষা', ['t_bbyakaran', 't_bbanan', 't_bshobdo'], 15], ['বাংলা সাহিত্য', ['t_bsah1', 't_bsah2', 't_psc11', 't_chars'], 20],
     ['English Language', ENG_GR, 20], ['English Literature', ['t_elit'], 15],
     ['বাংলাদেশ বিষয়াবলি', ['t_bd_anc', 't_bd_brit', 't_bd_pak', 't_mukti', 't_bd_post', 't_sangbidhan', 't_bd_admin', 't_bdgeo', 't_bdeco', 't_bdhist', 't_bd_misc', 't_curnat'], 30],
-    ['আন্তর্জাতিক বিষয়াবলি', ['t_asean', 't_saarc', 't_un', 't_eu', 't_nato', 't_oic', 't_wto', 't_imfwb', 't_brics', 't_blocs', 't_unorg', 't_intl_org', 't_world_hist', 't_countries', 't_curint'], 20],
+    ['আন্তর্জাতিক বিষয়াবলি', ['t_orgs', 't_intl_org', 't_world_hist', 't_countries', 't_curint'], 20],
     ['ভূগোল ও দুর্যোগ', ['t_geo_phys', 't_geo_world', 't_env', 't_disaster'], 10],
     ['সাধারণ বিজ্ঞান', ['t_gensci', 't_energy'], 15], ['কম্পিউটার ও ICT', ['t_ict'], 15],
     ['গাণিতিক যুক্তি', MATH, 15], ['মানসিক দক্ষতা', ['t_mmental'], 15],
@@ -979,6 +994,7 @@
     else if (/^g-/.test(h) && groupOf[h.replace(/-/g, '_')]) { S.view = 'subject'; S.gid = h.replace(/-/g, '_'); S.open = {}; S.topen = {}; S.open[S.gid] = true; }
     else if (hashMap[h]) {
       var sid = hashMap[h];
+      if (U.toHash(sid) !== h) { try { history.replaceState(null, '', '#' + U.toHash(sid)); } catch (e) {} }
       if (S.sel !== sid) { S.qopen = false; S.mode = U.store.get('bcsn-mode', 'prac') === 'read' ? 'read' : 'prac'; S.ans = {}; S.peek = {}; S.subset = null; S.start = Date.now(); }
       S.sel = sid; S.view = 'study'; P.seen[sid] = 1; P.last = sid; save();
       var t = topicOf[byId[sid].topicId]; if (t) { S.open = {}; S.topen = {}; S.open[t.groupId] = true; }
@@ -1037,7 +1053,7 @@
   if ($('mbMenu')) $('mbMenu').addEventListener('click', function () { navOpen(!document.documentElement.classList.contains('navopen')); });
   if ($('railTopics')) $('railTopics').addEventListener('click', function () { navOpen(!document.documentElement.classList.contains('navopen')); });
   function find() { navOpen(true); setTimeout(function () { $('q').focus(); }, 60); }
-  document.addEventListener('click', function (e) { if (e.target.closest('[data-find]')) find(); var t = e.target.closest('[data-toc]'); if (t) { var x = document.querySelectorAll('.notes h3.sec')[+t.getAttribute('data-toc')]; if (x) window.scrollTo({ top: x.getBoundingClientRect().top + window.scrollY - 84, behavior: 'smooth' }); } });
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-find]')) find(); var t = e.target.closest('[data-toc]'); if (t) { var x = tocHeads()[+t.getAttribute('data-toc')]; if (x) window.scrollTo({ top: x.getBoundingClientRect().top + window.scrollY - 84, behavior: 'smooth' }); } });
   document.addEventListener('keydown', function (e) { if (e.key === '/' && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) { e.preventDefault(); find(); } });
   if ($('tabTopics')) $('tabTopics').addEventListener('click', function () { navOpen(true); });
   if ($('scrim')) $('scrim').addEventListener('click', function () { navOpen(false); });

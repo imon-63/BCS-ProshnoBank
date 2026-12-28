@@ -77,6 +77,7 @@
         if (m[1] === 'vc') { if (bt !== 'vg') { flush(); buf = []; bt = 'vg'; } buf.push(h); } else out.push(h);
         continue;
       }
+      if ((m = l.match(/^#\s+(.*)$/))) { flush(); out.push('<h2 class="part">' + inl(m[1]) + '</h2>'); continue; }
       if ((m = l.match(/^#{2,}\s*(.*)$/))) { flush(); out.push('<h3 class="sec">' + inl(m[1]) + '</h3>'); continue; }
       if ((m = l.match(/^>\s*(.*)$/))) { flush(); out.push('<p class="lede">' + inl(m[1]) + '</p>'); continue; }
       if ((m = l.match(/^!!\s*(?:\[([^\]]*)\])?\s*(.*)$/))) { flush();

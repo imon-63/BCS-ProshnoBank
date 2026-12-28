@@ -239,3 +239,6 @@ button.tph::after{content:"";flex:none;width:8px;height:8px;margin:0 4px;border:
 .tp.on button.tph::after{transform:rotate(225deg) translate(-2px,-2px)}
 .tp.has button.tph{color:var(--k)}
 .tree .tp{padding:0}.tree .tp.on{padding-bottom:12px}.tree .tp .node{top:11px}.tree .tp .subs{margin-top:4px}
+/* এক নোটে অনেক ভাগ */
+.notes h2.part{font-size:clamp(26px,3vw,34px);font-weight:800;line-height:1.35;margin:34px 0 4px;padding:14px 20px;border-radius:18px;background:var(--cb);color:var(--ci)}
+.notes h2.part:first-child{margin-top:0}

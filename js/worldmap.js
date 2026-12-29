@@ -130,7 +130,7 @@
 
   /* ---------- পাতা ---------- */
   function render(main) {
-    main.innerHTML = '<div class="wm"><header class="wm-head"><div><p class="wm-eye">BCS ভূগোল · এক নজরে</p><h1>বিশ্ব মানচিত্র</h1>'
+    main.innerHTML = '<div class="wm">' + (window.MAPTABS ? window.MAPTABS('world') : '') + '<header class="wm-head"><div><p class="wm-eye">BCS ভূগোল · এক নজরে</p><h1>বিশ্ব মানচিত্র</h1>'
       + '<p class="wm-sub">দেশ, রাজধানী, মহাসাগর, সাগর-উপসাগর, প্রণালী, নদী, পর্বত আর মরুভূমি — যেকোনো নাম বা জায়গায় চাপ দিলে BCS-এর তথ্য দেখাবে। দুই আঙুলে বা স্ক্রলে জুম করুন, টেনে সরান।</p>'
       + '<button type="button" class="wm-vbtn" id="wmGoMedia"><span aria-hidden="true">▶</span>ভিডিও ও PDF</button></div></header>'
       + '<div class="wm-layers" id="wmLayers" role="group" aria-label="মানচিত্রে কী দেখাবে">' + LAYERS.map(function (l) {

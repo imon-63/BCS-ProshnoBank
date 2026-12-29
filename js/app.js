@@ -227,7 +227,7 @@
       var row = ''; for (var k = 0; k < 10; k++) row += '<u' + (all && k < Math.round(dn / all * 10) ? ' class="f"' : '') + '></u>';
       return '<a class="mz" style="' + pal(g.id) + '" href="' + gHash(g.id) + '"><span class="mz-g" aria-hidden="true">' + esc(gMark(g)) + '</span><b>' + esc(g.name) + '</b><small>' + bn(q.toLocaleString('en-IN')) + ' প্রশ্ন</small><span class="mz-p" role="img" aria-label="' + bn(all ? Math.round(dn / all * 100) : 0) + '% শেষ">' + row + '</span></a>';
     }).join('') + '</div>';
-    h += '<a class="mapcard" href="#map"><span class="mi" aria-hidden="true">🗺️</span><span><b>বিশ্ব মানচিত্র</b><small>দেশ-রাজধানী, সাগর, প্রণালী, নদী ও পর্বত; চাপ দিলেই তথ্য</small></span><span class="go">দেখুন →</span></a>'
+    h += '<a class="mapcard" href="#map"><span class="mi" aria-hidden="true">🗺️</span><span><b>বিশ্ব মানচিত্র</b><small>দেশ-রাজধানী, সাগর, প্রণালী, নদী ও পর্বত; চাপ দিলেই তথ্য</small></span><span class="go">দেখুন →</span></a><div class="mapmore">' + window.SMAP.link('s_rivmap_01') + window.SMAP.link('s_civmap_01') + '</div>'
       + '<p class="fine">' + (ME ? 'অগ্রগতি “' + esc(ME.name) + '” নামে জমা থাকে' + (window.claude ? '। অন্য ডিভাইসে একই নাম দিয়ে ঢুকলে ফিরে পাবেন।' : ' (এই ব্রাউজারে)।') : '') + '</p></div>';
     $('main').innerHTML = h;
     if (window.OMRF) window.OMRF.mount($('main').querySelector('[data-omr]'));
@@ -335,6 +335,7 @@
     var nb = neighbours(s.id), hot = qs.filter(function (o) { return R.tagKey(o.tag) === 'hot'; }).length;
     var notes = '<article class="notes"><div class="chips">' + (s.hot ? '<span class="chip hotc">' + (s.hot === 2 ? '★ সবচেয়ে বেশি আসে' : 'বেশি আসে') + ': ' + bn(s.px) + ' বার' + (s.pb ? ', বিসিএসে ' + bn(s.pb) : '') + '</span>' : '') + '<span class="chip t"' + (qs.length ? '' : ' hidden') + '>' + bn(qs.length) + 'টি প্রশ্ন</span>'
       + (hot ? '<span class="chip a">' + bn(hot) + 'টি বহুবার এসেছে</span>' : '') + '<span class="chip">~' + bn(mins) + ' মিনিটের পড়া</span></div>'
+      + window.SMAP.link(s.id)
       + (R.detail(f.detail) || '<p class="muted">এই সাবটপিকে এখনো বিস্তারিত লেখা হয়নি।</p>')
       + testCard(s.id)
       + '<nav class="pn">' + (nb.prev ? '<a href="#' + U.toHash(nb.prev.id) + '"><small>আগের</small><b>← ' + esc(nb.prev.name) + '</b></a>' : '<span></span>')
@@ -990,7 +991,7 @@
     else if (h === 'exam-result') { S.view = 'examres'; }
     else if (h === 'result' && S.sel && byId[S.sel]) { S.view = 'result'; }
     else if (h === 'results') { S.view = 'results'; }
-    else if (h === 'map') { S.view = 'map'; }
+    else if (h === 'map' || h === 'map-rivers' || h === 'map-civ') { S.view = 'map'; S.mapk = h.slice(4); }
     else if (/^g-/.test(h) && groupOf[h.replace(/-/g, '_')]) { S.view = 'subject'; S.gid = h.replace(/-/g, '_'); S.open = {}; S.topen = {}; S.open[S.gid] = true; }
     else if (hashMap[h]) {
       var sid = hashMap[h];
@@ -1000,7 +1001,7 @@
       var t = topicOf[byId[sid].topicId]; if (t) { S.open = {}; S.topen = {}; S.open[t.groupId] = true; }
     } else { S.view = 'home'; }
     renderTree(); renderMe();
-    if (S.view === 'map') { if (window.WMAP) window.WMAP.render($('main')); } else if (S.view === 'home') renderHome(); else if (S.view === 'subject') renderSubject(); else if (S.view === 'exam') { if (EX) renderExam(); else renderExamSetup(); } else if (S.view === 'examres') renderExamResult(); else if (S.view === 'profile') renderProfile(); else if (S.view === 'results') renderResults(); else if (S.view === 'result') renderResult(); else renderStudy();
+    if (S.view === 'map' && S.mapk) { window.SMAP.render($('main'), S.mapk); } else if (S.view === 'map') { if (window.WMAP) window.WMAP.render($('main')); } else if (S.view === 'home') renderHome(); else if (S.view === 'subject') renderSubject(); else if (S.view === 'exam') { if (EX) renderExam(); else renderExamSetup(); } else if (S.view === 'examres') renderExamResult(); else if (S.view === 'profile') renderProfile(); else if (S.view === 'results') renderResults(); else if (S.view === 'result') renderResult(); else renderStudy();
     if ($('railTopics')) $('railTopics').classList.toggle('on', S.view === 'study' || S.view === 'subject');
     [].forEach.call(document.querySelectorAll('#mnav a'), function (a) { var on = a.getAttribute('data-v') === S.view; if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     window.scrollTo(0, 0); if (S.view === 'study' || S.view === 'subject' || S.view === 'exam' || S.view === 'examres') topMain();
@@ -1021,7 +1022,7 @@
   }
   var TITLES = { map: 'বিশ্ব মানচিত্র', home: 'BCS প্রশ্নব্যাংক', exam: 'মডেল টেস্ট', examres: 'ফলাফল', results: 'আমার ফলাফল', profile: 'প্রোফাইল', admin: 'অ্যাডমিন', result: 'ফলাফল' };
   function paintChrome() {
-    var t = TITLES[S.view] || '';
+    var t = S.view === 'map' && S.mapk ? { rivers: 'নদ-নদীর মানচিত্র', civ: 'সভ্যতার মানচিত্র' }[S.mapk] : TITLES[S.view] || '';
     if (S.view === 'study' && byId[S.sel]) { var tp = topicOf[byId[S.sel].topicId]; t = tp ? tp.name : ''; }
     if ($('mbTitle')) $('mbTitle').textContent = t || 'BCS প্রশ্নব্যাংক';
     if (S.view === 'subject' && groupOf[S.gid]) { t = groupOf[S.gid].name; if ($('mbTitle')) $('mbTitle').textContent = t; }

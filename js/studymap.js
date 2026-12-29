@@ -123,6 +123,11 @@
           + (o.sym ? '<text class="sym ' + o.cls + '" text-anchor="middle" y="4">' + o.sym + '</text><text class="lab ' + o.cls + '" x="8" y="4">' : '<text class="lab ' + o.cls + '" text-anchor="middle" y="4">') + esc(o.n) + '</text></g></g>';
       }).join('') + '</g></svg><div class="wm-ctrl"><button type="button" data-z="1.8" aria-label="জুম বাড়ান">+</button><button type="button" data-z="0.5556" aria-label="জুম কমান">−</button></div><aside class="wm-info" aria-live="polite" hidden></aside></div>'
       + '<div class="sm-below">' + C.below() + '</div>';
+    /* মোবাইলে ছকের সারি কার্ড হয়; তখন প্রতিটি ঘরের পাশে কলামের নাম লাগে */
+    [].forEach.call(root.querySelectorAll('.sm-t'), function (t) {
+      var hs = [].map.call(t.querySelectorAll('th'), function (h) { return h.textContent; });
+      [].forEach.call(t.querySelectorAll('tbody tr'), function (r) { [].forEach.call(r.children, function (c, i) { c.setAttribute('data-l', hs[i]); }); });
+    });
     var svg = root.querySelector('.sm-svg'), stage = root.querySelector('.wm-stage'), infoEl = root.querySelector('.wm-info');
     var pts = [].slice.call(svg.querySelectorAll('.pt')), sc = [].slice.call(svg.querySelectorAll('.s')), vb, raf = 0, anim = 0, dc = 0, hl = null;
     pts.sort(function (a, b) { return a.getAttribute('data-w') - b.getAttribute('data-w'); });

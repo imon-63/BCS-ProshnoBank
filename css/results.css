@@ -1,0 +1,135 @@
+/* ফলাফল, দখলের মাত্রা, টেস্টের ইতিহাস ও ভুল দেখার জানালা — সবকিছু OMR বৃত্তের ভাষায় */
+.lv-s{--lv:#15803D;--lw:#E6F6EB;--li:#0F5F2D}
+.lv-a{--lv:#C27A06;--lw:#FDF3DC;--li:#7A4A00}
+.lv-w{--lv:#D92D3A;--lw:#FDEBEC;--li:#A3141F}
+/* তিন বৃত্ত: ৩টি ভরাট = শক্তিশালী, ২টি = মাঝারি, ১টি = দুর্বল */
+.lvd{display:inline-flex;gap:3px;flex:none}
+.lvd u{width:9px;height:9px;border-radius:50%;border:1.8px solid var(--lv);text-decoration:none}.lvd .f{background:var(--lv)}
+.lvt{display:inline-flex;align-items:center;gap:7px;padding:2px 10px;border-radius:99px;background:var(--lw);color:var(--li);font-weight:700;font-size:13px;line-height:1.7;white-space:nowrap}
+.tk2{width:17px;height:12px;flex:none}
+
+/* পড়া ও সব টেস্ট শেষ: সূচি, বিষয়ের পাতা ও মাথার বৃত্তে জোড়া টিক */
+.sub .fseal{flex:none;width:24px;height:18px;border-radius:99px;background:var(--lv,#15803D);color:#fff;display:grid;place-items:center;margin-left:-4px;margin-right:-4px}.fseal .tk2{width:14px;height:10px}
+.sub.fin:not(.cur){background:var(--lw);color:var(--li);font-weight:600}
+.sub .badge.lvb{background:var(--lw);color:var(--li)}.sub.fin:not(.cur) .badge.lvb{background:#fff}
+.sub.cur .badge.lvb{background:rgba(255,255,255,.2);color:var(--onac)}.sub.cur .fseal{background:#fff;color:var(--lv)}
+.srow.fin{background:var(--lw);margin:3px 0}.srow.fin i,.srow.fin:hover i{background:var(--lv);border-color:var(--lv);color:#fff}
+.srow small .lvt{font-size:12.5px}.srow.fin .lvt{background:#fff}
+.sibs a.fin{background:#fff;border-color:#fff;color:var(--lv)}.sibs a.fin.cur{outline:3px solid var(--cf);outline-offset:2px}
+.cov-lv{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cov-lv .lvt{font-size:15px;padding:4px 14px}
+.cov-fin{display:inline-flex;align-items:center;gap:7px;padding:4px 14px;border-radius:99px;background:#fff;color:#0F5F2D;font-weight:700;font-size:15px}
+
+/* সাবটপিকে আমার অবস্থা */
+.gc{--lv:#5C6E68;--lw:#EDF4F1;--li:#10201C;background:var(--lw);color:var(--li);border-radius:28px;padding:24px 28px;display:grid;gap:16px;position:relative}
+.gc.lv-s{--lv:#15803D;--lw:#E6F6EB;--li:#0F5F2D}.gc.lv-a{--lv:#C27A06;--lw:#FDF3DC;--li:#7A4A00}.gc.lv-w{--lv:#D92D3A;--lw:#FDEBEC;--li:#A3141F}
+.gc.fin{box-shadow:inset 0 0 0 3px var(--lv)}
+.gc-l{display:flex;align-items:center;gap:18px}.gc-l>div{flex:1}.gc-l .lvd{gap:5px}.gc-l .lvd u{width:22px;height:22px;border-width:3px}
+.gc h3{font-size:28px;font-weight:800;line-height:1.3;color:inherit;margin:0}.gc p{margin:0;font-size:16px;color:var(--ink2)}
+.gc-f{display:inline-flex;align-items:center;gap:7px;background:var(--lv);color:#fff;font-weight:700;border-radius:99px;padding:5px 16px}
+.gc-s{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 24px;font-size:15.5px;color:var(--ink)}
+.gc-s li{display:flex;align-items:center;gap:9px}.gc-s i{width:22px;height:22px;border-radius:50%;border:2px solid var(--lv);display:grid;place-items:center;font:800 12px/1 var(--f);color:#fff;flex:none}.gc-s .on i{background:var(--lv)}
+.gc-b{height:8px;border-radius:99px;background:#fff;overflow:hidden}.gc-b i{display:block;height:100%;border-radius:99px;background:var(--lv)}
+.gc-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14.5px;color:var(--ink2)}.gc-h>span{margin-right:4px}
+.gc-h button{border:0;background:#fff;border-radius:14px;padding:6px 14px;min-height:44px;cursor:pointer;font-family:var(--f);line-height:1.3;text-align:left;color:var(--ink)}
+.gc-h button b{display:block;color:var(--li);font-size:16px}.gc-h button small{font-size:12px;color:var(--ink3)}.gc-h button:hover{box-shadow:0 0 0 2px var(--lv)}
+
+/* টেস্ট কার্ড: নিজের সময় */
+.tc-tm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14.5px}.tc-tl{font-weight:700}
+.tc-st{display:inline-flex;align-items:center;border-radius:14px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
+.tc-st button{width:44px;height:44px;border:0;background:none;color:#fff;font:700 21px/1 var(--f);cursor:pointer;border-radius:14px}.tc-st button:hover{background:rgba(255,255,255,.14)}
+.tc-st label{display:inline-flex;align-items:center;gap:4px;font-weight:700;padding-right:4px}
+.tc-min{width:52px;height:36px;border:0;border-radius:10px;background:#fff;color:var(--night);text-align:center;font:800 18px var(--f)}.tc-min:focus{outline:3px solid var(--hl)}
+.tc-pq{color:#CDE9E0;font-size:14px}.tc-au{border:0;background:none;color:var(--hl);font:700 14px var(--f);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px;padding:0}.tc-au[hidden]{display:none}
+@media (min-width:1001px){.tcard .tc-tm{grid-column:1}.tcard .tc-go{grid-row:1/5}}
+
+/* পরীক্ষা বাতিল */
+button.xb-x{width:auto;height:40px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;border:0;cursor:pointer;font:700 14.5px var(--f)}
+.xend{display:flex;flex-wrap:wrap;gap:10px}.xquit{color:var(--badi)}
+.xlv{display:flex;flex-direction:column;gap:10px;width:100%}.xlv .btn{width:100%;min-height:48px;justify-content:center;border-radius:99px;font-weight:700}
+.xlv .btn.pri{background:var(--night);color:#fff;border:0}.xlv .btn.danger{background:var(--badw);color:var(--badi);border:0}
+.xlv-a{text-align:center;font-size:14.5px;padding:8px;color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
+
+/* একটি টেস্টের ফল */
+.rz-one{align-items:center}.rz-one>.rz-mk{flex:0 0 auto;min-width:150px;line-height:1.1}.rz-mk b{display:block;font-size:84px;font-weight:800;color:var(--hl);line-height:1.05}.rz-mk small{font-size:15px;color:#D5F2E8}
+.rz-go{margin-top:18px;border:0;border-radius:99px;background:var(--hl);color:var(--night);font:700 17px var(--f);padding:12px 26px;min-height:50px;cursor:pointer}.rz-go:hover{background:#FFE37D}
+.rhero>.rz-map{flex:1 0 100%;display:grid;grid-template-columns:repeat(auto-fill,34px);gap:8px;border-top:1px solid rgba(255,255,255,.16);padding-top:22px;max-height:300px;overflow:auto}
+.rz-map button{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:none;color:#fff;font:700 12.5px/1 var(--f);cursor:pointer;padding:0}
+.rz-map .r{background:#fff;border-color:#fff;color:var(--night)}.rz-map .w{background:#FF6B7A;border-color:#FF6B7A;color:#3A0209}
+.rz-map button:hover,.rz-map button:focus-visible{outline:3px solid var(--hl);outline-offset:1px}
+.rz-key{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:#D5F2E8;margin:-14px 0 0}.rz-key span{display:inline-flex;align-items:center;gap:7px}
+.rz-key i{width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,.6)}.rz-key .r{background:#fff}.rz-key .w{background:#FF6B7A;border-color:#FF6B7A}
+
+/* আমার ফলাফল */
+.rz{gap:44px}.rz .h2{margin:0;font-size:30px}
+.rz-h{background:var(--night);color:#fff;border-radius:32px;padding:38px 40px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px 48px;align-items:center}
+.rz-s h2{font-size:clamp(28px,3.2vw,44px);font-weight:800;line-height:1.3;margin:0 0 12px;text-wrap:balance}.rz-s p{font-size:17px;color:#E3F3ED;margin:0;max-width:44ch}.rz-s .rz-n{font-size:14.5px;color:#A9CDC2;margin-top:18px}
+.oc{display:flex;gap:10px}.oc-y{display:flex;flex-direction:column;justify-content:space-between;font-size:12px;color:#A9CDC2;text-align:right;padding:6px 0 28px}
+.oc-c{display:flex;gap:2px}
+.oc-c button{position:relative;border:0;background:none;padding:6px 5px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:#fff}
+.oc-c u{width:16px;height:16px;border-radius:50%;border:1.6px solid rgba(255,255,255,.28)}.oc-c .f{background:var(--hl);border-color:var(--hl)}
+.oc-c button small{font:600 11.5px var(--f);color:#A9CDC2;margin-top:3px;white-space:nowrap}
+.oc-c button:hover,.oc-c button:focus-visible{background:rgba(255,255,255,.12)}
+.oc-tip{position:absolute;bottom:calc(100% + 4px);right:0;z-index:3;width:max-content;max-width:220px;background:#fff;color:var(--ink);border-radius:12px;padding:8px 12px;font:500 13px/1.45 var(--f);text-align:left;opacity:0;visibility:hidden;pointer-events:none}.oc-tip b{display:block;font-size:15px}
+.oc-c button:hover .oc-tip,.oc-c button:focus-visible .oc-tip{opacity:1;visibility:visible}
+.rz-l,.rz-hist{display:grid;gap:18px}.rz-hist .ch{margin:0}
+.rz-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rz-tabs button{display:flex;align-items:center;gap:12px;border:0;border-radius:20px;background:var(--sf);color:var(--ink);padding:14px 20px;min-height:68px;font:700 18px var(--f);cursor:pointer;text-align:left}
+.rz-tabs span:not(.lvd){flex:1}.rz-tabs b{font-size:30px;font-weight:800;line-height:1.1}.rz-tabs .lvd u{width:13px;height:13px;border-width:2.2px}
+.rz-tabs button[aria-pressed=true]{background:var(--lv);color:#fff}.rz-tabs [aria-pressed=true] u{border-color:#fff}.rz-tabs [aria-pressed=true] .f{background:#fff}.rz-tabs button:disabled{opacity:.5;cursor:default}
+.rz-tabs .lv-a[aria-pressed=true]{background:#8F5700}
+.rz-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rz-c{background:var(--sf);border-radius:18px;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;color:var(--ink);align-content:start}
+.rz-c:hover{color:var(--ink);box-shadow:inset 0 0 0 2px var(--lv)}.rz-c.fin{background:var(--lw)}
+.rz-ct b{display:block;font-size:16.5px;line-height:1.45}.rz-c small{font-size:13.5px;color:var(--ink3);line-height:1.5}.rz-c strong{font-size:24px;font-weight:800;color:var(--li);line-height:1.3}
+.rz-cb{grid-column:1/-1;height:7px;border-radius:99px;background:var(--lw);overflow:hidden;align-self:end}.rz-c.fin .rz-cb{background:#fff}.rz-cb i{display:block;height:100%;border-radius:99px;background:var(--lv)}
+.rz-cn{grid-column:1/-1}.rz-cn em{font-style:normal;display:inline-flex;align-items:center;gap:7px;color:var(--li);font-weight:700}
+.rz-m{justify-self:center}
+
+/* ইতিহাসের সারি */
+.card.hl{padding:10px 14px 14px}.hl-d{font-size:15px;font-weight:700;color:var(--ink2);padding:18px 12px 6px;margin:0}
+.hl-r{width:100%;display:grid;grid-template-columns:60px minmax(0,1.5fr) minmax(0,1fr) 96px;gap:18px;align-items:center;border:0;background:none;text-align:left;font-family:var(--f);color:var(--ink);padding:12px;border-radius:18px;cursor:pointer}
+.hl-r:hover{background:var(--sk)}.hl-r small{display:block;font-size:13.5px;color:var(--ink3);line-height:1.5}
+.hl-p{width:60px;height:60px;border-radius:50%;background:var(--lw);color:var(--li);display:grid;place-items:center;box-shadow:inset 0 0 0 2.5px var(--lv)}.hl-p b{font-size:16.5px;font-weight:800}
+.hl-t b{font-size:17px;line-height:1.45}
+.hl-s{display:flex;gap:2px;height:9px;margin-bottom:5px}.hl-s i{border-radius:3px;min-width:4px}.hl-s .r{background:#15803D}.hl-s .w{background:#D92D3A}.hl-s .s{background:#C5D2CD}
+.hl-g{justify-self:end;font-weight:700;font-size:14.5px;color:var(--ac);white-space:nowrap}.hl-r:hover .hl-g{text-decoration:underline;text-underline-offset:3px}
+
+/* ভুল দেখার জানালা */
+html.rvopen{overflow:hidden}
+.rv{border:0;padding:0;margin:auto;width:min(1040px,calc(100vw - 32px));max-width:none;height:min(780px,calc(100dvh - 32px));max-height:none;border-radius:30px;background:var(--sf);color:var(--ink);overflow:hidden}
+.rv::backdrop{background:rgba(3,30,26,.62)}
+.rv[open]{animation:rvin .22s cubic-bezier(.2,.8,.2,1)}@keyframes rvin{from{transform:translateY(18px);opacity:0}}
+.rv-w{height:100%;display:flex;flex-direction:column}
+.rv-h{display:flex;gap:16px;align-items:flex-start;background:var(--night);color:#fff;padding:22px 24px 18px 30px}.rv-h>div{flex:1;min-width:0}.rv-h h2{font-size:24px;font-weight:800;line-height:1.35;margin:0;color:#fff}.rv-h p{margin:2px 0 0;color:#CDE9E0;font-size:15px}
+.rv-x{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:17px;cursor:pointer}.rv-x:hover{background:rgba(255,255,255,.26)}
+.rv-f{display:flex;gap:8px;background:var(--night);padding:0 30px 18px;overflow-x:auto;scrollbar-width:none;flex:none}
+.rv-f button{flex:none;border:0;border-radius:99px;min-height:42px;padding:4px 18px;background:rgba(255,255,255,.12);color:#fff;font:600 15.5px var(--f);cursor:pointer}.rv-f b{margin-left:4px}
+.rv-f button[aria-pressed=true]{background:#fff;color:var(--night)}.rv-f .w[aria-pressed=true]{background:#FF6B7A;color:#3A0209}.rv-f button:disabled{opacity:.45;cursor:default}
+.rv-c{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr)}.rv-c>.rv-m:only-child{grid-column:1/-1}
+.rv-r{overflow-y:auto;padding:22px 16px;display:grid;grid-template-columns:repeat(2,40px);gap:10px;align-content:start;background:var(--sk);overscroll-behavior:contain}
+.rv-r button{width:40px;height:40px;border-radius:50%;border:2px solid #9FB3AC;background:#fff;color:var(--ink2);font:700 14px/1 var(--f);cursor:pointer;padding:0}
+.rv-r .w{border-color:#D92D3A;color:#A3141F}.rv-r .r{border-color:#15803D;color:#0F5F2D}
+.rv-r [aria-current]{background:#5C6E68;color:#fff;border-color:#5C6E68}.rv-r .w[aria-current]{background:#D92D3A;border-color:#D92D3A;color:#fff}.rv-r .r[aria-current]{background:#15803D;border-color:#15803D;color:#fff}
+.rv-q{overflow-y:auto;padding:12px 0 26px;overscroll-behavior:contain}.rv .q{border-bottom:0;padding:18px 34px 14px 26px;margin:0}
+.rv-b{margin:16px 30px 0;font-weight:700;color:var(--ink2)}.rv-l{display:inline-block;margin:4px 30px 0 70px;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:var(--ac)}
+.rv-n{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;border-top:1px solid var(--line)}.rv-n span{font-size:15px;color:var(--ink2)}.rv-n .btn{min-width:120px;min-height:48px;justify-content:center;border-radius:99px}
+.rv-m{padding:60px 30px;text-align:center;display:grid;gap:8px;justify-items:center;align-content:center}.rv-m h3{font-size:22px;margin:0}.rv-m p{color:var(--ink2);max-width:46ch;margin:0}
+
+@media (max-width:1000px){
+  .rz{gap:30px}.rz .h2{font-size:25px;margin:0!important}
+  .rz-h{grid-template-columns:minmax(0,1fr);padding:26px 20px;border-radius:26px}.rz-g{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .oc-c{flex:1;justify-content:space-around}
+  .hl-r{grid-template-columns:54px minmax(0,1fr);gap:8px 14px;padding:12px 6px}.hl-p{width:54px;height:54px}.hl-b{grid-column:2}.hl-g{display:none}.card.hl{padding:6px 10px 12px}.hl-d{padding:16px 6px 4px}
+  .gc{padding:20px 18px;border-radius:22px}.gc h3{font-size:24px}
+  .rz-one{padding:26px 20px}.rz-mk b{font-size:68px}
+}
+@media (max-width:640px){
+  .oc-c button:nth-last-child(n+9){display:none}.rz-g{grid-template-columns:minmax(0,1fr)}
+  .rz-tabs{gap:8px}.rz-tabs button{flex-direction:column;align-items:flex-start;gap:4px;padding:12px;font-size:15px}.rz-tabs b{font-size:26px}
+  .gc-l{flex-wrap:wrap;gap:10px 14px}
+  .rz-hist .seg{width:100%;overflow-x:auto}.rz-hist .seg button{flex:1;white-space:nowrap;padding-left:8px;padding-right:8px}
+  .rv{width:100vw;height:100dvh;border-radius:0}.rv-h{padding:calc(14px + env(safe-area-inset-top,0px)) 14px 14px 18px}.rv-h h2{font-size:19px}.rv-f{padding:0 18px 14px}.rv-f button{padding:4px 14px}
+  .rv-c{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.rv-r{display:flex;overflow-x:auto;padding:12px 18px;scrollbar-width:none}.rv-r button{flex:none}
+  .rv .q{padding:14px 18px}.rv-l{margin:6px 18px 0}.rv-b{margin:14px 18px 0}.rv-n{padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}.rv-n .btn{min-width:98px}
+}
+@media (prefers-reduced-motion:reduce){.rv[open]{animation:none}}

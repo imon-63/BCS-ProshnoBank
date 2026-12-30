@@ -1,0 +1,21 @@
+/* চিত্র কার্ড (js/figs.js) */
+.fg{--i:light-dark(#17332D,#E6F2EE);--p:light-dark(#fff,#12211D);--k1:light-dark(#0B7A60,#5FD6B4);--k2:light-dark(#C2410C,#FDA36B);--k3:light-dark(#1D4ED8,#8FB6FF);--k4:light-dark(#BE185D,#FF9CC4);
+margin:18px 0 22px;padding:0;border-radius:22px;overflow:hidden;background:light-dark(#F1F7F4,#182A25);display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
+.fg-p{background:var(--p);margin:10px;border-radius:15px;padding:12px;display:flex;align-items:center;justify-content:center}
+.fg svg{display:block;width:100%;max-width:470px;height:auto;overflow:visible}
+.fg figcaption{padding:20px 22px 18px 14px;font-size:16.5px;line-height:1.75;color:var(--ink)}
+.fg h4{font-size:20px;font-weight:800;line-height:1.4;margin:0 0 6px;color:var(--k1)}
+.fg p{margin:0 0 8px}.fg ul{margin:0 0 8px;padding-left:20px}.fg li{margin:2px 0}
+.fg-q b,.fg-a b{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:1px 10px;margin-right:4px;background:var(--k3);color:var(--p)}
+.fg-a b{background:var(--k1)}.fg-a{font-weight:600}.fg-n{font-weight:600;color:var(--k2)}
+.fg line,.fg path,.fg polygon,.fg circle,.fg ellipse,.fg rect{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.fg .g0{stroke:var(--i)}.fg .g1{stroke:var(--k1)}.fg .g2{stroke:var(--k2)}.fg .g3{stroke:var(--k3)}.fg .g4{stroke:var(--k4)}.fg .g5{stroke:#E0A100}
+.fg .gd{stroke-dasharray:6 6}.fg .gw{stroke-width:5}.fg .gw2{stroke-width:3.4}.fg .gw3{stroke-width:7}.fg .g-t{stroke-width:2}.fg .gc{stroke:var(--i);stroke-width:1}
+.fg .gg{stroke:light-dark(#DCE7E3,#2A3F39);stroke-width:1}.fg .gg2{stroke:light-dark(#B7C9C2,#46615A);stroke-width:1.4}
+.fg .f1{fill:light-dark(#CDEFE3,#1B5A4A)}.fg .f2{fill:light-dark(#FFE0C7,#6B3A1C)}.fg .f3{fill:light-dark(#D5E4FF,#26447D)}.fg .f4{fill:light-dark(#FFD6E7,#6E2547)}.fg .f5{fill:light-dark(#FFE680,#7A6000)}.fg .fw{fill:var(--p)}.fg .nf{fill:none}.fg .nf.f1{fill:light-dark(#CDEFE3,#1B5A4A)}.fg .nf.f2{fill:light-dark(#FFE0C7,#6B3A1C)}.fg .nf.f3{fill:light-dark(#D5E4FF,#26447D)}.fg .nf.f4{fill:light-dark(#FFD6E7,#6E2547)}
+.fg .a1,.fg .a2,.fg .a3,.fg .a4{stroke:none;fill-opacity:.34}.fg .a1{fill:var(--k1)}.fg .a2{fill:var(--k2)}.fg .a3{fill:var(--k3)}.fg .a4{fill:var(--k4)}
+.fg .d0,.fg .d1,.fg .d2,.fg .d3,.fg .d4{stroke:none}.fg .d0,.fg .h0{fill:var(--i)}.fg .d1,.fg .h1{fill:var(--k1)}.fg .d2,.fg .h2{fill:var(--k2)}.fg .d3,.fg .h3{fill:var(--k3)}.fg .d4,.fg .h4{fill:var(--k4)}.fg polygon[class^=h]{stroke:none}
+.fg .mx{fill-opacity:.55}
+.fg text{font-family:'Noto Sans Bengali',var(--f,sans-serif);font-size:15px;font-weight:700;fill:var(--i);paint-order:stroke;stroke:var(--p);stroke-width:3.5px;stroke-linejoin:round}
+.fg .t1{fill:var(--k1)}.fg .t2{fill:var(--k2)}.fg .t3{fill:var(--k3)}.fg .t4{fill:var(--k4)}.fg .z1{font-size:13px;font-weight:600}.fg .z2{font-size:19px}.fg .z3{font-size:26px;font-weight:800}.fg .big{font-size:54px;font-weight:800}
+@media (max-width:760px){.fg{grid-template-columns:minmax(0,1fr)}.fg-p{margin:8px 8px 0;padding:10px 6px}.fg figcaption{padding:14px 16px 14px;font-size:16.5px}}

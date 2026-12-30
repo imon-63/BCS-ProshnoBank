@@ -31,6 +31,7 @@
         + ex.map(function (e, k) { return '<p class="vc-e">' + e + '</p>' + (V.B && V.B[k] ? '<p class="vc-b">' + il(V.B[k]) + '</p>' : ''); }).join('')
         + (V.R ? '<p class="vc-n">' + il(V.R.join(' ')) + '</p>' : '') + '</div>';
     }
+    if (kind === 'fig') return window.FIGCARD ? window.FIGCARD((meta || '').trim(), L, il) : '';
     if (kind === 'vis') { var v = VIS[(meta || '').trim()] || ''; return v ? '<figure class="scv">' + fr(v) + '</figure>' : ''; }
     var c = ' c' + (scN++ % 5), T = '', Q = '', W = [], S = [], A = '', N = [], X = [];
     L.forEach(function (x) {
@@ -70,7 +71,7 @@
     for (var i = 0; i < lines.length; i++) {
       var l = lines[i].trim(), m;
       if (!l) { flush(); continue; }
-      if ((m = l.match(/^:::\s*(sc|fx|vis|vc)\b\s*(.*)$/))) {
+      if ((m = l.match(/^:::\s*(sc|fx|vis|vc|fig)\b\s*(.*)$/))) {
         if (m[1] !== 'vc') flush(); var blk = [];
         while (++i < lines.length && lines[i].trim() !== ':::') blk.push(lines[i].trim());
         var h = R.block(m[1], m[2], blk);

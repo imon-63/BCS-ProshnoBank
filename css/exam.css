@@ -11,7 +11,7 @@ html.inexam .xq,html.insub .xq{border:0;border-radius:24px;background:var(--sf);
 .xqh{display:flex;gap:14px;align-items:flex-start}
 .xqn{flex:none;min-width:38px;height:38px;padding:0 8px;border-radius:12px;background:var(--sk);color:var(--ink);display:grid;place-items:center;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
 html.inexam .xqt{margin:0;font-size:20px;font-weight:600;line-height:1.6;padding-top:3px;white-space:pre-line;overflow-wrap:anywhere;min-width:0}
-.xnav button:focus-visible,.xp-g button:focus-visible,.xmk:focus-visible,.xcl:focus-visible,.st-b button:focus-visible,.sp-t:focus-visible{outline:3px solid var(--hl);outline-offset:2px;box-shadow:0 0 0 2px var(--night)}
+.xnav button:focus-visible,.xp-g button:focus-visible,.xmk:focus-visible,.xcl:focus-visible,.sr-t:focus-visible,.tc-all:focus-visible,.sp-t:focus-visible{outline:3px solid var(--hl);outline-offset:2px;box-shadow:0 0 0 2px var(--night)}
 .xmk,.xcl{border:0;background:none;font:600 15px var(--f);color:var(--ink2);min-height:44px;padding:0 6px;cursor:pointer;display:inline-flex;align-items:center;gap:9px}.xcl[hidden]{display:none}
 .xmk::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid currentColor}
 .xmk[aria-pressed=true]{color:#8A4B00}.xmk[aria-pressed=true]::before{background:#E08A00;border-color:#E08A00}
@@ -40,12 +40,6 @@ html.insub .xend .btn{min-height:52px;padding:0 24px;font-size:17px;border-radiu
 .xr:last-child{border-bottom:0}.xr:hover{background:var(--sk)}.xr b{font-size:15px}.xr-q{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.xr-a{font-weight:700}.xr.s .xr-a{color:var(--badi)}.xr em{grid-column:2/4;font-style:normal;font-size:13.5px;color:#8A4B00;font-weight:600}
 .xr-n{margin:0;font-size:14.5px;color:var(--ink2)}.xrv .xcb .btn{min-height:50px;padding:0 22px;font-size:16px}.xrv .btn:disabled{opacity:.45}
 button.xlv-a{border:0;background:none;cursor:pointer;font-family:var(--f);min-height:44px}
-/* নোটের অংশের শেষে টেস্ট */
-.st-b{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0 34px}
-.st-go{display:inline-flex;align-items:center;gap:14px;min-height:50px;padding:6px 20px;border:2px solid var(--night);border-radius:99px;background:var(--sf);color:var(--night);font:700 16.5px var(--f);cursor:pointer}.st-go small{font-size:14px;font-weight:500;color:var(--ink2)}
-.st-go:hover{background:var(--night);color:#fff}.st-go:hover small{color:#D5F2E8}
-.st-al,.st-pv{min-height:44px;border:0;border-radius:99px;padding:0 14px;background:none;font:700 15px var(--f);cursor:pointer;color:var(--ink2);text-decoration:underline;text-underline-offset:4px}.st-pv{background:var(--lw);color:var(--li);text-decoration:none}
-.gc-se b{color:var(--ink);font-weight:600}
 .qst{margin:6px 0 0;font-size:14.5px;color:var(--ink2)}
 .rz-map button,.rz-key i{border-radius:9px}.rz-key i{border-radius:4px}
 .rz-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.rz-k div{background:var(--sf);border-radius:22px;padding:18px 22px;display:flex;flex-direction:column}.rz-k small{font-size:15px;color:var(--ink2)}.rz-k b{font-size:34px;line-height:1.3;color:var(--ink)}.rz-k span{font-size:14.5px;color:var(--ink2)}
@@ -80,7 +74,6 @@ button.xlv-a{border:0;background:none;cursor:pointer;font-family:var(--f);min-he
 @media (max-width:600px){
   html.inexam .xinfo{padding-left:16px;padding-right:16px}
   .xcbox.xrv{padding:18px 14px;border-radius:22px}.xr{grid-template-columns:32px minmax(0,1fr);padding:10px 2px}.xr-a{grid-column:2}.xr em{grid-column:2}.xrv .xcb{flex-wrap:nowrap}.xrv .xcb .btn{flex:1;padding:0 8px}
-  .st-b{margin:14px 0 28px;gap:6px}.st-go{padding:6px 16px;gap:10px;font-size:15.5px}.st-go small{font-size:13.5px}
   .sp-g{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sp-t{padding:12px;min-height:104px}.sp-t b{font-size:30px}.sp-t small,.sp-t span{font-size:13px}
   .sp-c{padding:20px 16px}.sp-l{min-width:100%}.sp-f{gap:12px 20px;justify-content:space-between}.sp-f dd{font-size:25px}.sp-f dt{font-size:14px}.sp-ban{padding:18px 20px}.sp-ban b{font-size:22px}
 }
@@ -98,3 +91,11 @@ button.xlv-a{border:0;background:none;cursor:pointer;font-family:var(--f);min-he
 .xbub .xmk{margin-left:auto}.xbub .xcl{margin-left:auto}.xbub .xmk+.xcl{margin-left:0}
 @media (max-width:600px){.xop{grid-template-columns:minmax(0,1fr)}.xop li{padding:3px 0}.xbub{gap:6px}.bub{width:41px;height:41px}.xbub .xmk,.xbub .xcl{font-size:13.5px;padding:0 2px;gap:6px}}
 @media (max-width:1000px){html.insub .xntab{left:auto;right:0;border-radius:14px 0 0 14px}}
+/* তালিকায়: প্রতিটি সাবটপিকের টেস্ট, আর নিচে সব মিলিয়ে */
+.sr-l{display:flex;align-items:center;gap:6px}.sr-l .srow{flex:1;min-width:0}
+.sr-t{flex:none;min-height:44px;padding:0 15px;border:2px solid var(--ca);border-radius:99px;background:none;color:var(--ca);font:700 14.5px var(--f);cursor:pointer}.sr-t:hover{background:var(--ca);color:#fff}
+.tc-all{display:flex;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 12px);margin:12px 6px 4px;min-height:54px;padding:8px 20px;border:0;border-radius:18px;background:var(--night);color:#fff;font-family:var(--f);text-align:left;cursor:pointer}.tc-all b{font-size:16.5px}.tc-all small{font-size:14px;color:#D5F2E8}.tc-all:hover{background:#0A5145}
+.tc-all.nt{width:100%;margin:14px 0 0;flex-wrap:wrap;gap:2px 12px;padding:12px 22px;border-radius:22px}
+.tdlg{border:0;padding:0;background:none;width:min(560px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 24px);margin:auto}.tdlg::backdrop{background:rgba(2,20,17,.62)}
+.td-w{position:relative}.td-w .loading{background:var(--sf);border-radius:24px;padding:40px}.tdlg .tcard{display:grid;grid-template-columns:minmax(0,1fr);margin:0;padding-right:24px}.tdlg .tcard>*{grid-column:1!important;grid-row:auto!important}.tdlg .tc-h{padding-right:44px}.tdlg .tcard .tc-go{flex-direction:row;justify-content:space-between}
+.td-x{position:absolute;right:14px;top:14px;z-index:3;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:17px;cursor:pointer}

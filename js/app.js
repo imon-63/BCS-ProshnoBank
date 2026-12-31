@@ -1152,12 +1152,12 @@
     var last = '', N = EX.qs.length, mt = !EX.sub;   /* সাবটপিকের টেস্ট: সব প্রশ্ন এক পাতায়, আগের মতো; মডেল টেস্টে একটি করেও দেখা যায় */
     var paper = EX.qs.map(function (q, n) {
       var head = mt && q.part !== last ? '<h3 class="xsec">' + esc(q.part) + '</h3>' : ''; last = q.part;
-      var big = Math.max.apply(null, q.opts.map(function (t) { return String(t).length; }));
       return head + '<article class="xq' + (n === EX.cur ? ' cur' : '') + '" id="xq' + n + '" tabindex="-1" aria-label="প্রশ্ন ' + bn(n + 1) + '">' + (mt ? '<p class="xpt">' + esc(q.part) + '</p>' : '')
         + '<div class="xqh"><b class="xqn">' + bn(n + 1) + '</b><p class="xqt">' + U.inl(q.q) + '</p></div>'
-        + '<div class="xos ' + (big <= 34 ? 'o2' : 'o1') + '" role="group" aria-label="অপশন">' + q.opts.map(function (op, k) {
-          var on = EX.ans[n] === k; return '<button type="button" class="xo' + (on ? ' on' : '') + '" data-bq="' + n + '" data-bo="' + k + '" aria-pressed="' + on + '"><span class="xl" aria-hidden="true">' + (R.LET[k] || '') + '</span><span class="xt">' + U.inl(op) + '</span></button>';
-        }).join('') + '</div><div class="xqf">' + (mt ? '<button type="button" class="xmk" data-mk="' + n + '" aria-pressed="' + !!EX.mk[n] + '">পরে দেখব</button>' : '') + '<button type="button" class="xcl" data-clr="' + n + '"' + (EX.ans[n] === undefined ? ' hidden' : '') + '>উত্তর মুছুন</button></div></article>';
+        + '<ol class="xop">' + q.opts.map(function (op, k) { return '<li' + (EX.ans[n] === k ? ' class="on"' : '') + ' data-lq="' + n + '" data-lo="' + k + '"><span>(' + (R.LET[k] || '') + ')</span> ' + U.inl(op) + '</li>'; }).join('') + '</ol>'
+        + '<div class="xbub" role="group" aria-label="প্রশ্ন ' + bn(n + 1) + '-এর উত্তর">' + q.opts.map(function (op, k) {
+          var on = EX.ans[n] === k; return '<button type="button" class="bub' + (on ? ' on' : '') + '" data-bq="' + n + '" data-bo="' + k + '" aria-pressed="' + on + '" aria-label="' + (R.LET[k] || '') + '">' + (R.LET[k] || '') + '</button>';
+        }).join('') + (mt ? '<button type="button" class="xmk" data-mk="' + n + '" aria-pressed="' + !!EX.mk[n] + '">পরে দেখব</button>' : '') + '<button type="button" class="xcl" data-clr="' + n + '"' + (EX.ans[n] === undefined ? ' hidden' : '') + '>মুছুন</button></div></article>';
     }).join('');
     $('main').innerHTML = '<header class="exbar2" id="exbar"><div class="xb-top"><button type="button" class="xb-x" data-xact="leave"><span aria-hidden="true">✕</span> বাতিল</button>'
       + '<div class="xb-t"><small>' + KIND[EX.kind || (EX.sub ? 't' : 'm')] + '</small><b>' + esc(EX.title) + '</b></div>'
@@ -1191,6 +1191,7 @@
   }
   function paintQ(n) {
     [].forEach.call(document.querySelectorAll('[data-bq="' + n + '"]'), function (b) { var on = EX.ans[n] === +b.getAttribute('data-bo'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    [].forEach.call(document.querySelectorAll('[data-lq="' + n + '"]'), function (l) { l.classList.toggle('on', EX.ans[n] === +l.getAttribute('data-lo')); });
     var q = $('xq' + n); q.querySelector('.xcl').hidden = EX.ans[n] === undefined; var mb = q.querySelector('.xmk'); if (mb) mb.setAttribute('aria-pressed', !!EX.mk[n]);
     var p = $('xpal') && $('xpal').querySelector('[data-jq="' + n + '"]'); if (p) p.className = qState(n);
     var c = answered(), N = EX.qs.length; $('excnt').textContent = bn(c) + '/' + bn(N); var pr = $('exprog'); pr.setAttribute('aria-valuenow', c); pr.firstChild.style.width = (c / N * 100) + '%';
@@ -1342,6 +1343,7 @@
   }
   function onExamClick(e) {
     var t;
+    if ((t = e.target.closest('[data-lq]'))) { fill(+t.getAttribute('data-lq'), +t.getAttribute('data-lo')); return true; }
     if ((t = e.target.closest('[data-bq]'))) { fill(+t.getAttribute('data-bq'), +t.getAttribute('data-bo')); return true; }
     if ((t = e.target.closest('[data-jq]'))) {
       e.preventDefault(); var n = t.getAttribute('data-jq');

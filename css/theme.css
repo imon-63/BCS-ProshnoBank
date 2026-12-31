@@ -92,7 +92,7 @@ html.inexam .xsec{background:var(--ac);box-shadow:none}
 .livepop{background:var(--night)}
 .qtab{background:var(--ac)!important}
 .tcard{background:var(--night)!important;box-shadow:none!important}.tcard::before,.tcard::after{display:none!important}.tc-go{font-family:var(--fd);background:var(--hl)!important;box-shadow:none!important}
-html.inexam .xfab{background:var(--ac);box-shadow:0 10px 24px -10px rgba(8,119,95,.8)}html.inexam .xfab b{color:var(--ac)}html.inexam .xend .btn.pri{background:var(--hl);color:var(--night)}
+html.inexam .xend .btn.pri{background:var(--hl);color:var(--night)}
 /* ---------- মোবাইল ---------- */
 @media (max-width:1000px){
   .home{padding:4px 14px 28px;gap:20px}

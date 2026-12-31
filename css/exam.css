@@ -1,0 +1,105 @@
+/* পরীক্ষার পর্দা: প্রশ্নের নিচে অপশন, আগের/পরের, প্রশ্নের তালিকা, জমার আগে দেখা; অংশের টেস্ট; ৫২তম বিশেষ বিসিএস */
+html.inexam .exbar2{z-index:40}
+.xprog{height:10px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}.xprog i{display:block;height:100%;border-radius:99px;background:var(--hl);transition:width .25s}
+html.inexam .xinfo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;font-size:14.5px;color:var(--ink2);padding-bottom:4px}
+html.inexam .xinfo .seg button{min-height:40px;font-size:14px}
+html.inexam .xwrap{display:grid;grid-template-columns:minmax(0,1fr) 312px;gap:0 24px;align-items:start;padding:0 clamp(16px,3vw,32px) 0 0}
+html.inexam .paper{padding-bottom:32px;gap:16px}
+html.inexam .xq,html.insub .xq{border:0;border-radius:24px;background:var(--sf);padding:22px 24px 14px;box-shadow:none;outline:0;scroll-margin:150px}
+.paper.one .xq,.paper.one .xsec{display:none}.paper.one .xq.cur{display:block}.paper:not(.one) .xpt{display:none}
+.xpt{margin:0 0 10px;font-size:14px;font-weight:700;color:var(--aci)}
+.xqh{display:flex;gap:14px;align-items:flex-start}
+.xqn{flex:none;min-width:38px;height:38px;padding:0 8px;border-radius:12px;background:var(--sk);color:var(--ink);display:grid;place-items:center;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+html.inexam .xqt{margin:0;font-size:20px;font-weight:600;line-height:1.6;padding-top:3px;white-space:pre-line;overflow-wrap:anywhere;min-width:0}
+.xos{display:grid;gap:10px;margin:18px 0 0}.xos.o2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.xo{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:9px 16px 9px 11px;border:2px solid var(--line);border-radius:16px;background:var(--sf);color:var(--ink);font:500 17.5px/1.5 var(--f);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.xl{flex:none;width:36px;height:36px;border-radius:11px;background:var(--sk);color:var(--ink);display:grid;place-items:center;font-size:16px;font-weight:800}.xt{min-width:0;overflow-wrap:anywhere}
+.xo:hover{border-color:var(--night)}
+.xo.on{background:var(--night);border-color:var(--night);color:#fff;font-weight:700}.xo.on .xl{background:var(--hl);color:var(--night)}
+.xo:focus-visible,.xnav button:focus-visible,.xp-g button:focus-visible,.xmk:focus-visible,.xcl:focus-visible,.st-b button:focus-visible,.sp-t:focus-visible{outline:3px solid var(--hl);outline-offset:2px;box-shadow:0 0 0 2px var(--night)}
+.xqf{display:flex;justify-content:space-between;gap:12px;margin-top:10px}
+.xmk,.xcl{border:0;background:none;font:600 15px var(--f);color:var(--ink2);min-height:44px;padding:0 6px;cursor:pointer;display:inline-flex;align-items:center;gap:9px}.xcl[hidden]{display:none}
+.xmk::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid currentColor}
+.xmk[aria-pressed=true]{color:#8A4B00}.xmk[aria-pressed=true]::before{background:#E08A00;border-color:#E08A00}
+.xcl:hover,.xmk:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.xnav{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;bottom:0;padding:12px 0 14px;background:linear-gradient(to top,var(--bg) 78%,transparent)}
+.xnav .btn{min-height:54px;padding:0 24px;font-size:17px;border-radius:99px;font-weight:700}.xnav .btn.pri{background:var(--night);color:#fff;border-color:var(--night)}.xnav .btn:disabled{opacity:.4}
+.xn-m{border:0;background:none;font:800 17px var(--f);color:var(--ink);min-height:48px;font-variant-numeric:tabular-nums}
+.xpal{position:sticky;top:150px;max-height:calc(100vh - 170px);overflow-y:auto;background:var(--sf);border-radius:24px;padding:18px;margin-top:20px;display:flex;flex-direction:column;gap:14px}
+.xp-h{display:flex;justify-content:space-between;align-items:center;font-size:17px}.xp-h .qclose{display:none}
+.xp-g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.xp-g button{height:40px;border-radius:11px;border:2px solid var(--line);background:var(--sf);color:var(--ink);font:700 14.5px/1 var(--f);cursor:pointer;padding:0;position:relative;font-variant-numeric:tabular-nums}
+.xp-g .a{background:var(--night);border-color:var(--night);color:#fff}.xp-g .c{box-shadow:0 0 0 3px var(--hl);border-color:var(--night)}
+.xp-g .m::after{content:"";position:absolute;right:-4px;top:-4px;width:13px;height:13px;border-radius:50%;background:#E08A00;border:2px solid var(--sf)}
+.xp-k{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;font-size:13.5px;color:var(--ink2)}.xp-k span{display:inline-flex;align-items:center;gap:7px}.xp-k i{width:14px;height:14px;border-radius:4px;border:2px solid var(--line)}.xp-k .a{background:var(--night);border-color:var(--night)}.xp-k .m{background:#E08A00;border-color:#E08A00;border-radius:50%}
+.xpal .btn.pri{min-height:50px;background:var(--hl);color:var(--night);border:0;border-radius:99px;font-weight:700;font-size:16px}
+/* সাবটপিকের টেস্ট: আগের মতো সব প্রশ্ন এক পাতায়, নিচে অপশন */
+html.insub.inexam .xwrap{display:block;padding:0}html.insub.inexam .paper{max-width:1100px;margin:0 auto;gap:14px}
+html.insub.inexam .xq{border-top:4px solid #2563EB;padding:16px 20px 12px;border-radius:18px}
+html.insub.inexam .xq:nth-of-type(4n+2){border-top-color:#DB2777}html.insub.inexam .xq:nth-of-type(4n+3){border-top-color:#059669}html.insub.inexam .xq:nth-of-type(4n+4){border-top-color:#D97706}
+html.insub .xqh{gap:10px}html.insub .xqn{min-width:32px;height:30px;font-size:15px;border-radius:9px;margin-top:2px}html.insub.inexam .xqt{font-size:18.5px;padding-top:1px}
+html.insub .xos{margin-top:12px;gap:8px}html.insub .xo{min-height:48px;padding:6px 14px 6px 8px;font-size:17px;border-width:1.5px;border-radius:13px}html.insub .xl{width:32px;height:32px;border-radius:9px;color:#1D4ED8;background:#EAF0FE}
+html.insub .xo:nth-child(2) .xl{color:#B01E62;background:#FCE8F1}html.insub .xo:nth-child(3) .xl{color:#04724F;background:#E3F6EE}html.insub .xo:nth-child(4) .xl{color:#A63A0A;background:#FDEEE2}html.insub .xo.on .xl{background:var(--hl);color:var(--night)}
+html.insub .xqf{margin-top:2px;justify-content:flex-end;min-height:0}html.insub .xend .btn{min-height:52px;padding:0 24px;font-size:17px;border-radius:99px;font-weight:700}
+/* জমার আগে */
+.xcbox.xrv{max-width:760px;max-height:min(860px,calc(100vh - 32px));padding:24px}.xrv .seg{align-self:flex-start;max-width:100%;overflow-x:auto}.xrv .seg button{white-space:nowrap;min-height:42px;font-size:14.5px}.xrv .seg button:disabled{opacity:.45}
+.xr-l{overflow-y:auto;min-height:90px;flex:1 1 auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.xr{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,38%);gap:2px 12px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line2);background:none;padding:10px 6px;min-height:52px;text-align:left;font:500 15.5px/1.5 var(--f);color:var(--ink);cursor:pointer}
+.xr:last-child{border-bottom:0}.xr:hover{background:var(--sk)}.xr b{font-size:15px}.xr-q{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.xr-a{font-weight:700}.xr.s .xr-a{color:var(--badi)}.xr em{grid-column:2/4;font-style:normal;font-size:13.5px;color:#8A4B00;font-weight:600}
+.xr-n{margin:0;font-size:14.5px;color:var(--ink2)}.xrv .xcb .btn{min-height:50px;padding:0 22px;font-size:16px}.xrv .btn:disabled{opacity:.45}
+button.xlv-a{border:0;background:none;cursor:pointer;font-family:var(--f);min-height:44px}
+/* নোটের অংশের শেষে টেস্ট */
+.st-b{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0 34px}
+.st-go{display:inline-flex;align-items:center;gap:14px;min-height:50px;padding:6px 20px;border:2px solid var(--night);border-radius:99px;background:var(--sf);color:var(--night);font:700 16.5px var(--f);cursor:pointer}.st-go small{font-size:14px;font-weight:500;color:var(--ink2)}
+.st-go:hover{background:var(--night);color:#fff}.st-go:hover small{color:#D5F2E8}
+.st-al,.st-pv{min-height:44px;border:0;border-radius:99px;padding:0 14px;background:none;font:700 15px var(--f);cursor:pointer;color:var(--ink2);text-decoration:underline;text-underline-offset:4px}.st-pv{background:var(--lw);color:var(--li);text-decoration:none}
+.gc-se b{color:var(--ink);font-weight:600}
+.qst{margin:6px 0 0;font-size:14.5px;color:var(--ink2)}
+.rz-map button,.rz-key i{border-radius:9px}.rz-key i{border-radius:4px}
+.rz-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.rz-k div{background:var(--sf);border-radius:22px;padding:18px 22px;display:flex;flex-direction:column}.rz-k small{font-size:15px;color:var(--ink2)}.rz-k b{font-size:34px;line-height:1.3;color:var(--ink)}.rz-k span{font-size:14.5px;color:var(--ink2)}
+/* ৫২তম বিশেষ */
+.home>.sp-ban{margin-top:26px}
+.sp-ban{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--hl);color:var(--night);border-radius:26px;padding:20px 26px;text-decoration:none}.sp-ban>span{display:grid;gap:2px}.sp-ban small{font-size:14px;font-weight:600}.sp-ban b{font-size:25px;font-weight:800;line-height:1.35}.sp-ban span span{font-size:16px}.sp-ban i{font-style:normal;font-size:28px;font-weight:700}.sp-ban:hover{color:var(--night);background:#FFE37D}
+.sp-hd{background:var(--night);color:#fff;padding:34px clamp(18px,4vw,48px) 38px}.sp-hd .crumb,.sp-hd .crumb a{color:#CDE9E0}.sp-hd h1{font-size:clamp(34px,5vw,54px);font-weight:800;line-height:1.25;margin:8px 0 6px}.sp-hd p{font-size:17.5px;color:#D5F2E8;margin:0}
+.sp-f{display:flex;flex-wrap:wrap;gap:14px 44px;margin:26px 0 0}.sp-f div{display:flex;flex-direction:column-reverse}.sp-f dt{font-size:15px;color:#CDE9E0}.sp-f dd{margin:0;font-size:36px;font-weight:800;line-height:1.2;color:var(--hl)}
+.sp52{gap:34px}.sp52 section>.muted{margin:0 0 14px;font-size:16px}
+.sp-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+.sp-t{display:flex;flex-direction:column;align-items:flex-start;border:0;border-radius:20px;background:var(--sf);padding:14px 18px;cursor:pointer;font-family:var(--f);text-align:left;color:var(--ink);min-height:112px}.sp-t small{font-size:14px;color:var(--ink2)}.sp-t b{font-size:36px;line-height:1.2;font-weight:800}.sp-t span{font-size:14.5px;color:var(--ink2)}
+.sp-t:hover{background:var(--night);color:#fff}.sp-t:hover small,.sp-t:hover span{color:#D5F2E8}.sp-t.dn{background:var(--hl)}.sp-t.dn small,.sp-t.dn span{color:var(--night)}.sp-t.dn:hover,.sp-t.dn:hover *{color:var(--night)}
+.sp-c{display:grid;gap:18px;padding:26px 28px}.sp-c h2{font-size:23px;margin:0}.sp-r{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.sp-l{min-width:150px;font-weight:700;font-size:16px}.sp-r .seg button{min-height:44px;min-width:48px;font-size:15.5px}
+.sp-ch{display:flex;flex-wrap:wrap;gap:8px}.sp-ch button{min-height:46px;padding:0 18px;border-radius:99px;border:2px solid var(--line);background:var(--sf);font:600 15.5px var(--f);color:var(--ink);cursor:pointer}.sp-ch button[aria-pressed=true]{background:var(--night);border-color:var(--night);color:#fff}
+.sp-m{width:86px;height:48px;border:2px solid var(--line);border-radius:14px;text-align:center;font:800 19px var(--f);color:var(--ink);background:var(--sf)}.sp-c .xgo{justify-self:start;min-height:54px;font-size:17px;padding:0 28px}
+.sp-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;align-items:start}.sp-b article{background:var(--cb);color:var(--ci);border-radius:24px;padding:22px 24px;display:grid;gap:10px}.sp-b h3{font-size:22px;font-weight:800;margin:0;color:inherit}.sp-b p{margin:0;font-size:16px}
+.sp-b button{justify-self:start;border:0;border-radius:99px;background:var(--cf);color:var(--cg);font:700 16px var(--f);min-height:48px;padding:0 20px;cursor:pointer}.sp-b summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}
+.sp-b ul{list-style:none;margin:0;padding:12px 16px;background:var(--sf);color:var(--ink);border-radius:16px;max-height:360px;overflow:auto}.sp-b li{display:flex;flex-direction:column;margin-bottom:12px}.sp-b li a{padding:7px 0;color:var(--aci);font-size:15.5px;min-height:38px}
+.sp-n h2{font-size:18px}.sp-n p{font-size:15px;color:var(--ink2);max-width:80ch}
+@media (max-width:1000px){
+  html.inexam .xwrap{display:block;padding:0}
+  html.inexam .paper{padding:12px 14px calc(96px + env(safe-area-inset-bottom,0px))}
+  html.inexam .xq,html.insub .xq{padding:18px 16px 8px;border-radius:20px}html.inexam .xqt{font-size:18.5px}
+  .xnav{position:fixed;left:0;right:0;bottom:0;z-index:60;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--sf);box-shadow:0 -10px 24px -18px rgba(5,40,34,.6)}
+  .xnav .btn{padding:0 18px;font-size:16px;min-height:52px}.xn-m{cursor:pointer;background:var(--sk);border-radius:14px;padding:0 14px}
+  .xpal{display:none;position:fixed;inset:0;z-index:96;max-height:none;margin:0;border-radius:0;padding:14px 16px calc(20px + env(safe-area-inset-bottom,0px))}.xpal.open{display:flex}.xp-h .qclose{display:inline-flex}.xp-g{grid-template-columns:repeat(auto-fill,minmax(46px,1fr))}.xp-g button{height:46px}
+  html.palopen,html.palopen body{overflow:hidden}
+  .xntab{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
+  html.insub.inexam .paper{padding:10px 12px calc(84px + env(safe-area-inset-bottom,0px))}html.insub.inexam .xq{padding:14px 14px 8px}html.insub .xntab{bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}
+  .rz-k{gap:8px}.rz-k div{padding:14px}.rz-k b{font-size:27px}.rz-k small{font-size:14px;line-height:1.4}
+}
+@media (max-width:600px){
+  .xos.o2{grid-template-columns:minmax(0,1fr)}.xo{min-height:54px;font-size:16.5px}
+  html.inexam .xinfo{padding-left:16px;padding-right:16px}
+  .xcbox.xrv{padding:18px 14px;border-radius:22px}.xr{grid-template-columns:32px minmax(0,1fr);padding:10px 2px}.xr-a{grid-column:2}.xr em{grid-column:2}.xrv .xcb{flex-wrap:nowrap}.xrv .xcb .btn{flex:1;padding:0 8px}
+  .st-b{margin:14px 0 28px;gap:6px}.st-go{padding:6px 16px;gap:10px;font-size:15.5px}.st-go small{font-size:13.5px}
+  .sp-g{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sp-t{padding:12px;min-height:104px}.sp-t b{font-size:30px}.sp-t small,.sp-t span{font-size:13px}
+  .sp-c{padding:20px 16px}.sp-l{min-width:100%}.sp-f{gap:12px 20px;justify-content:space-between}.sp-f dd{font-size:25px}.sp-f dt{font-size:14px}.sp-ban{padding:18px 20px}.sp-ban b{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){.xprog i{transition:none}}
+/* স্ল্যাশ দিয়ে জোড়া লম্বা ইংরেজি শব্দ মোবাইলে পাতা চওড়া করে না */
+.notes,.qs,.wq{overflow-wrap:anywhere}.tbl{overflow-wrap:break-word}
+/* অপশন: OMR-এর মতো গোল বৃত্ত, দাগ দিলে বৃত্ত ভরাট হয় */
+html.inexam .xos{gap:2px 18px;margin-top:10px}
+html.inexam .xo,html.insub .xo{border:0;background:none;border-radius:12px;padding:6px 8px 6px 4px;min-height:50px;gap:12px;color:var(--ink);font-weight:500}
+html.inexam .xo:hover{background:var(--sk)}
+html.inexam .xo .xl,html.insub .xo:nth-child(n) .xl{width:36px;height:36px;border-radius:50%;border:2px solid #C0607A;background:#fff;color:#9F1239;font-size:15.5px}
+html.inexam .xo.on,html.insub .xo.on{background:none;color:var(--ink);font-weight:700}
+html.inexam .xo.on .xl,html.insub .xo.on:nth-child(n) .xl{background:#111827;border-color:#111827;color:#111827;box-shadow:inset 0 0 0 2px #111827,0 0 0 3px rgba(17,24,39,.16)}

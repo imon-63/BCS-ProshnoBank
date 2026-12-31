@@ -316,29 +316,29 @@ html.gated,html.gated body{overflow:hidden}
 .xsec{font-size:15px;font-weight:800;color:var(--aci);background:var(--acw);border-radius:10px;padding:6px 12px;margin-top:10px}
 .xq{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:12px 16px;scroll-margin-top:120px}
 .xqt{font-weight:600;margin-bottom:4px}.xqt b{color:var(--ac);margin-right:2px}
-.xop{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;color:var(--ink2);font-size:15px}
-.xop span{font-weight:700;color:var(--ink)}
+
+
 .xend{padding:14px 0}
-.ibub{display:none}
-.omr{position:sticky;top:86px;max-height:calc(100vh - 100px);overflow-y:auto;border-left:1px solid var(--line);background:#FFFDF6;padding:14px 16px 20px}
-.omrbar{display:none}
-.omrh{display:flex;flex-direction:column;border-bottom:2px solid #D4A5A5;padding-bottom:8px;margin-bottom:10px}
-.omrh b{font-size:16px;color:#9F1239;letter-spacing:.3px}.omrh small{font-size:12px;color:var(--ink3)}
-.ogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 14px}
-.ocol{display:flex;flex-direction:column}
-.orow{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dashed #F1D5D5}
-.onum{width:30px;flex:none;text-align:right;font-weight:700;font-size:13px;color:#9F1239;font-variant-numeric:tabular-nums}
-.orow.done .onum{color:var(--ink)}
-.obub,.ibub{gap:6px}.obub{display:flex}
-.bub{width:24px;height:24px;border-radius:50%;border:1.5px solid #C0727F;background:#fff;color:#9F1239;font:700 11.5px/1 var(--f);display:inline-grid;place-items:center;padding:0;cursor:pointer;flex:none}
-.bub:hover{background:#FDECEE}
-.bub.on{background:#111827;border-color:#111827;color:#111827}
-.ohint{font-size:12.5px;color:var(--ink3);margin-top:10px}
-.res-o{background:#FFFDF6;border-radius:12px;padding:10px}
-.res-o .bub{cursor:default}.res-o .bub.ok{background:var(--good);border-color:var(--good);color:#fff}
-.res-o .bub.bad{background:var(--bad);border-color:var(--bad);color:#fff}
-.res-o .bub.key{border:2.5px solid var(--good);color:var(--good)}
-.xfab{display:none}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 .xconfirm{position:fixed;inset:0;z-index:120;background:rgba(17,24,39,.45);display:grid;place-items:center;padding:16px}
 .xconfirm[hidden]{display:none}
 .xcbox{background:var(--sf);border-radius:20px;padding:22px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:10px;box-shadow:var(--sh)}
@@ -348,25 +348,25 @@ html.gated,html.gated body{overflow:hidden}
 @media (max-width:1000px){
   .xwrap{display:block}
   .paper{max-width:none;padding-bottom:110px}
-  .ibub{display:flex;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
-  .ibub .bub{width:40px;height:40px;font-size:15px}
-  .omr{display:none;position:fixed;inset:0;z-index:95;max-height:none;border:0;padding:0 max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
-  .omr.open{display:block}
-  html.omropen,html.omropen body{overflow:hidden}
-  .omrbar{display:flex;position:sticky;top:0;z-index:2;background:#FFFDF6;margin:0 -16px 10px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;border-bottom:1px solid var(--line)}
-  .omr .bub{width:30px;height:30px;font-size:12.5px}
-  .xfab{display:flex}
-  html.omropen .xfab{display:none}
+  
+  
+  
+  
+  
+  
+  
+  
+  
   .exbar .tl h1{font-size:18px}.exbar .crumb{font-size:12.5px}
   .exbar{padding:8px 16px;top:0}
 }
 @media (max-width:600px){
-  .xop{grid-template-columns:minmax(0,1fr)}
+  
   .xcard.full{grid-column:auto}
   .exbar{flex-wrap:wrap;gap:6px}.xstat{width:100%;justify-content:space-between}
   .xstat .btn{min-height:40px;padding:6px 14px}
 }
-.bub,.qfab,.xcard{-webkit-tap-highlight-color:transparent}
+.qfab,.xcard{-webkit-tap-highlight-color:transparent}
 @media (max-width:1000px){html.inexam .side{display:none}}
 .rhero>.xbig{flex:0 0 150px;width:150px;height:150px;margin:0 auto}
 .xcard.ppr{background:var(--sf2)}
@@ -452,10 +452,10 @@ html.gated,html.gated body{overflow:hidden}
   .toast{bottom:calc(var(--tabh) + 12px)}
 
   /* প্রশ্নের পর্দা, OMR ও পরীক্ষা — পুরো পর্দা, বার লুকানো */
-  html.qopen .tabbar,html.omropen .tabbar,html.inexam .tabbar,html.gated .tabbar{display:none}
+  html.qopen .tabbar,html.inexam .tabbar,html.gated .tabbar{display:none}
   html.inexam .mbar,html.gated .mbar{display:none}
   html.inexam .app{padding-bottom:0}
-  html.inexam .xfab{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  
   .exbar{top:0}
 }
 @media (max-width:1000px) and (prefers-reduced-motion:reduce){.side,.scrim{transition:none}}
@@ -585,15 +585,15 @@ html.inexam .xinfo{background:transparent;border:0;color:#08775F;font-weight:600
 html.inexam .xsec{background:linear-gradient(90deg,#08775F,#08775F);color:#fff;border-radius:12px;box-shadow:0 8px 18px -12px #08775F}
 html.inexam .xq{border:0;box-shadow:0 6px 18px -12px rgba(8,119,95,.45);border-radius:18px}
 html.inexam .xqt b{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 6px;margin-right:6px;border-radius:9px;background:#E4F5EF;color:#08775F;font-size:14px}
-html.inexam .bub.on{background:#053B33;border-color:#053B33;color:#053B33;box-shadow:0 0 0 3px rgba(18,160,128,.25)}
-html.inexam .xfab{background:linear-gradient(135deg,#08775F,#08775F);box-shadow:0 10px 24px -8px rgba(5,59,51,.7)}
-html.inexam .xfab b{color:#08775F}
+
+
+
 html.inexam .xend .btn.pri{background:linear-gradient(135deg,#FBBF24,#F59E0B);border:0;color:#053B33;font-weight:800;min-height:50px;padding:10px 26px;border-radius:999px}
-html.inexam .omr{top:132px;max-height:calc(100vh - 146px);border-radius:20px;margin:16px 16px 0 0;border:0;box-shadow:0 10px 30px -16px rgba(8,119,95,.5)}
+
 @media (min-width:1001px){.exbar2{border-radius:0 0 26px 26px;margin:0 16px}}
 @media (max-width:1000px){
   .exbar2{padding-top:calc(10px + env(safe-area-inset-top,0px));border-radius:0 0 24px 24px}
-  html.inexam .omr{margin:0;border-radius:0;top:0;max-height:none}
+  
 }
 @media (prefers-reduced-motion:reduce){.xb-ring.low{animation:none}.xr-v{transition:none}}
 .xr-v{filter:none}.xb-ring{border-radius:50%;box-shadow:0 0 18px -2px rgba(255,216,74,.55)}
@@ -616,8 +616,8 @@ html.inexam .omr{top:132px;max-height:calc(100vh - 146px);border-radius:20px;mar
 .xb-bar i{position:relative;overflow:hidden}
 .xb-bar i::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);animation:barshine 2.2s ease-in-out infinite}
 @keyframes barshine{to{left:110%}}
-html.inexam .bub.on{animation:pop .3s cubic-bezier(.2,.8,.2,1)}
-@media (prefers-reduced-motion:reduce){.live i,.live::before,.live::after,.xb-ring::before,.xb-ring::after,.xb-bar i::after,html.inexam .bub.on{animation:none}}
+
+@media (prefers-reduced-motion:reduce){.live i,.live::before,.live::after,.xb-ring::before,.xb-ring::after,.xb-bar i::after{animation:none}}
 
 /* ---------- মোবাইলে দ্রুত স্ক্রলের হাতল ---------- */
 .fsc{display:none}
@@ -694,9 +694,9 @@ html.inexam .bub.on{animation:pop .3s cubic-bezier(.2,.8,.2,1)}
 .x6-om{flex:1;min-width:0}
 .x6-l{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:#CBD5E1;margin-bottom:7px}
 .x6-l b{font-size:15px;color:#fff;font-variant-numeric:tabular-nums}
-.x6-bb{display:grid;grid-template-columns:repeat(20,minmax(0,15px));justify-content:space-between;gap:3px}
-.x6-bb u{display:block;aspect-ratio:1;border-radius:50%;border:1.4px solid rgba(255,255,255,.4)}
-.x6-bb u.f{background:#FFD84A;border-color:#FFD84A;box-shadow:0 0 6px rgba(255,200,40,.7)}
+
+
+
 @media (prefers-reduced-motion:reduce){.xb-submit::after,.x6-tm.low{animation:none}}
 
 /* জমা দেওয়ার নিশ্চিতকরণ */
@@ -1180,7 +1180,7 @@ html.pcmode .fsc{display:none!important}
 .tcard::after{content:"";position:absolute;right:-60px;top:-90px;width:210px;height:210px;border-radius:50%;background:radial-gradient(circle,rgba(251,191,36,.5),transparent 70%);pointer-events:none}
 .tcard>*{position:relative;z-index:1}
 .tc-h{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.tc-h b{display:block;font-size:19px;line-height:1.4}.tc-h small{color:#CDE9E0;font-size:13.5px}
-.tc-o{display:flex;gap:5px}.tc-o i{width:26px;height:26px;border-radius:50%;border:2px solid #FBCFE8;display:grid;place-items:center;font:700 12px var(--f)}.tc-o .f{background:#FBBF24;border-color:#FBBF24;color:#053B33}
+
 .tc-n{display:flex;flex-wrap:wrap;gap:8px}
 .tc-n button{min-width:58px;min-height:44px;padding:4px 14px;border-radius:14px;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;font:700 15.5px var(--f);cursor:pointer}
 .tc-n button[aria-pressed=true]{background:#fff;color:#0B7A75;border-color:#fff}
@@ -1188,9 +1188,9 @@ html.pcmode .fsc{display:none!important}
 .tc-go{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:8px 10px 8px 22px;border:0;border-radius:18px;background:linear-gradient(135deg,#FDE68A,#FBBF24 55%,#F59E0B);color:#053B33;font:800 17px var(--f);text-align:left;cursor:pointer}
 .tc-go b{flex:none;background:rgba(255,255,255,.6);border-radius:12px;padding:5px 12px;font-size:14px}
 .tcard button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-html.insub .xop{list-style:none}
-html.insub .xop li span{font-weight:800;color:#2563EB}
-html.insub .xop li:nth-child(4n+2) span{color:#DB2777}html.insub .xop li:nth-child(4n+3) span{color:#059669}html.insub .xop li:nth-child(4n+4) span{color:#C2410C}
+
+
+
 html.insub .xq{border-top:4px solid #2563EB}
 html.insub .xq:nth-of-type(4n+2){border-top-color:#DB2777}html.insub .xq:nth-of-type(4n+3){border-top-color:#059669}html.insub .xq:nth-of-type(4n+4){border-top-color:#D97706}
 .xntab{position:fixed;left:0;top:50%;z-index:70;transform:translateY(-50%);border:0;border-radius:0 14px 14px 0;padding:14px 7px;background:linear-gradient(180deg,#08775F,#DB2777);color:#fff;font:800 14px var(--f);cursor:pointer;box-shadow:6px 8px 22px -10px #08775F}
@@ -1212,4 +1212,4 @@ html.insub .xq:nth-of-type(4n+2){border-top-color:#DB2777}html.insub .xq:nth-of-
 @media (min-width:1001px){.qtab-t{writing-mode:horizontal-tb;letter-spacing:0;line-height:1.45;font-size:14px}}
 @media (max-width:1000px){.xntab{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:none;min-height:48px}}
 html.inexam .pcbar{display:none}
-@media (min-width:1001px){html.insub .omr .obub{gap:12px}html.insub .omr .bub{width:34px;height:34px;font-size:14px}}
+

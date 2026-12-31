@@ -103,3 +103,4 @@ html.inexam .xo:hover{background:var(--sk)}
 html.inexam .xo .xl,html.insub .xo:nth-child(n) .xl{width:36px;height:36px;border-radius:50%;border:2px solid #C0607A;background:#fff;color:#9F1239;font-size:15.5px}
 html.inexam .xo.on,html.insub .xo.on{background:none;color:var(--ink);font-weight:700}
 html.inexam .xo.on .xl,html.insub .xo.on:nth-child(n) .xl{background:#111827;border-color:#111827;color:#111827;box-shadow:inset 0 0 0 2px #111827,0 0 0 3px rgba(17,24,39,.16)}
+@media (max-width:1000px){html.insub .xntab{left:auto;right:0;border-radius:14px 0 0 14px}}
